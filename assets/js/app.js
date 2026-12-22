@@ -1,0 +1,158 @@
+// assets/js/app.js — Shared BioPulse UI helpers: theme, units, sidebar, CSRF fetch, toasts
+
+window.BioPulse = (function () {
+    const csrfMeta = document.querySelector('meta[name="csrf-token"]');
+    const csrfToken = csrfMeta ? csrfMeta.getAttribute('content') : '';
+
+    // --- Theme Toggle ---
+    function applyTheme(theme) {
+        const isDark = theme === 'dark';
+        document.documentElement.classList.toggle('dark-mode', isDark);
+        document.body.classList.toggle('dark-mode', isDark);
+        document.querySelectorAll('.theme-toggle-btn').forEach(btn => {
+            btn.textContent = isDark ? '☀️' : '🌙';
+            btn.title = isDark ? 'Switch to light mode' : 'Switch to dark mode';
+        });
+    }
+
+    const savedTheme = localStorage.getItem('bp_theme') || localStorage.getItem('theme') || 'light';
+    applyTheme(savedTheme);
+
+    document.querySelectorAll('.theme-toggle-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+            const next = document.documentElement.classList.contains('dark-mode') ? 'light' : 'dark';
+            localStorage.setItem('bp_theme', next);
+            localStorage.setItem('theme', next);
+            applyTheme(next);
+            window.dispatchEvent(new CustomEvent('biopulse:theme', { detail: { theme: next } }));
+        });
+    });
+
+    // --- Sidebar Mobile Drawer ---
+    const sidebar = document.getElementById('bp-sidebar');
+    const backdrop = document.getElementById('sidebar-backdrop');
+    const openBtn = document.getElementById('menu-toggle');
+    const closeBtn = document.getElementById('sidebar-close');
+    function setSidebar(open) {
+        if (!sidebar || !backdrop) return;
+        sidebar.classList.toggle('open', open);
+        backdrop.classList.toggle('open', open);
+    }
+    if (openBtn) openBtn.addEventListener('click', () => setSidebar(true));
+    if (closeBtn) closeBtn.addEventListener('click', () => setSidebar(false));
+    if (backdrop) backdrop.addEventListener('click', () => setSidebar(false));
+
+    // --- Unit Conversion (Metric kg/cm <-> Imperial lb/ft-in) ---
+    function getUnits() {
+        return localStorage.getItem('bp_units') || document.documentElement.getAttribute('data-units') || 'metric';
+    }
+    function setUnits(units) {
+        const u = units === 'imperial' ? 'imperial' : 'metric';
+        localStorage.setItem('bp_units', u);
+        document.documentElement.setAttribute('data-units', u);
+        document.querySelectorAll('.unit-btn').forEach(b => {
+            b.classList.toggle('active', b.getAttribute('data-unit-set') === u);
+        });
+        updateUnitElements(u);
+        window.dispatchEvent(new CustomEvent('biopulse:units', { detail: { units: u } }));
+    }
+    function formatWeight(kg, u = getUnits()) {
+        const v = Number(kg);
+        if (Number.isNaN(v)) return '—';
+        return u === 'imperial' ? (v * 2.20462262).toFixed(1) + ' lbs' : v.toFixed(1) + ' kg';
+    }
+    function formatHeight(cm, u = getUnits()) {
+        const v = Number(cm);
+        if (Number.isNaN(v)) return '—';
+        if (u === 'imperial') {
+            const totalIn = v / 2.54;
+            let ft = Math.floor(totalIn / 12);
+            let inch = Math.round(totalIn - ft * 12);
+            if (inch === 12) { ft += 1; inch = 0; }
+            return `${ft} ft ${inch} in`;
+        }
+        return v.toFixed(1) + ' cm';
+    }
+    function formatLength(cm, u = getUnits()) {
+        const v = Number(cm);
+        if (Number.isNaN(v)) return '—';
+        return u === 'imperial' ? (v / 2.54).toFixed(1) + ' in' : v.toFixed(1) + ' cm';
+    }
+    function updateUnitElements(u = getUnits()) {
+        document.querySelectorAll('[data-kg]').forEach(el => {
+            el.textContent = formatWeight(el.getAttribute('data-kg'), u);
+        });
+        document.querySelectorAll('[data-cm]').forEach(el => {
+            el.textContent = formatHeight(el.getAttribute('data-cm'), u);
+        });
+        document.querySelectorAll('[data-len-cm]').forEach(el => {
+            el.textContent = formatLength(el.getAttribute('data-len-cm'), u);
+        });
+        document.querySelectorAll('[data-range-min-kg]').forEach(el => {
+            el.textContent = `${formatWeight(el.getAttribute('data-range-min-kg'), u)} – ${formatWeight(el.getAttribute('data-range-max-kg'), u)}`;
+        });
+    }
+    document.querySelectorAll('.unit-btn').forEach(b => {
+        b.addEventListener('click', () => setUnits(b.getAttribute('data-unit-set')));
+    });
+    setUnits(getUnits());
+
+    // --- Toast Notifications ---
+    function toast(message, type = 'info') {
+        const box = document.getElementById('toast-container');
+        if (!box) return;
+        const el = document.createElement('div');
+        el.className = `toast ${type}`;
+        el.textContent = message;
+        box.appendChild(el);
+        setTimeout(() => { el.remove(); }, 3800);
+    }
+
+    // --- CSRF-aware JSON fetch ---
+    async function postJson(url, data) {
+        const res = await fetch(url, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRF-Token': csrfToken,
+            },
+            body: JSON.stringify(data),
+        });
+        const json = await res.json().catch(() => ({ status: 'error', message: 'Invalid server response.' }));
+        if (!res.ok && json.status !== 'error') {
+            json.status = 'error';
+            json.message = json.message || 'Request failed.';
+        }
+        return json;
+    }
+
+    async function postForm(url, formData) {
+        if (!formData.has('csrf_token')) formData.append('csrf_token', csrfToken);
+        const res = await fetch(url, {
+            method: 'POST',
+            headers: { 'X-CSRF-Token': csrfToken },
+            body: formData,
+        });
+        return res.json().catch(() => ({ status: 'error', message: 'Invalid server response.' }));
+    }
+
+    function escapeHtml(str) {
+        return String(str ?? '').replace(/[&<>"']/g, m => ({
+            '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+        }[m]));
+    }
+
+    return {
+        csrfToken,
+        getUnits,
+        setUnits,
+        formatWeight,
+        formatHeight,
+        formatLength,
+        updateUnitElements,
+        toast,
+        postJson,
+        postForm,
+        escapeHtml,
+    };
+})();

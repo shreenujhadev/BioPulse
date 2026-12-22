@@ -1,0 +1,32 @@
+<?php
+// config/db.php — BioPulse database connection (MySQLi, prepared-statement safe)
+
+$__bp_env = file_exists(__DIR__ . '/env.php') ? require __DIR__ . '/env.php' : [];
+$host = $__bp_env['DB_HOST'] ?? (getenv('DB_HOST') ?: 'localhost');
+$port = (int)($__bp_env['DB_PORT'] ?? (getenv('DB_PORT') ?: 3306));
+$db   = $__bp_env['DB_NAME'] ?? (getenv('DB_NAME') ?: 'biopulse');
+$user = $__bp_env['DB_USER'] ?? (getenv('DB_USER') ?: 'root');
+$pass = array_key_exists('DB_PASS', $__bp_env) ? $__bp_env['DB_PASS'] : (getenv('DB_PASS') ?: '');
+
+mysqli_report(MYSQLI_REPORT_OFF);
+$conn = @new mysqli($host, $user, $pass, $db, $port);
+
+if ($conn->connect_error) {
+    error_log('BioPulse DB connection error: ' . $conn->connect_error);
+    if (php_sapi_name() !== 'cli' && !headers_sent()) {
+        $isApi = strpos($_SERVER['REQUEST_URI'] ?? '', '/api/') !== false;
+        if ($isApi) {
+            http_response_code(503);
+            header('Content-Type: application/json');
+            echo json_encode([
+                'status' => 'error',
+                'message' => 'Database service is currently unavailable. Please verify MySQL is running.'
+            ]);
+            exit;
+        }
+        http_response_code(503);
+    }
+    die('BioPulse could not connect to the database. Ensure MySQL is running and check config/db.php.');
+}
+
+$conn->set_charset('utf8mb4');

@@ -1,0 +1,196 @@
+<?php
+require_once __DIR__ . '/includes/bootstrap.php';
+require_once __DIR__ . '/config/db.php';
+require_once __DIR__ . '/includes/health.php';
+require_once __DIR__ . '/includes/layout.php';
+
+bp_require_auth_page();
+$userId = (int)$_SESSION['user_id'];
+$user = bp_current_user($conn, $userId);
+
+$msg = '';
+$msgType = 'success';
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    if (!bp_verify_csrf($_POST['csrf_token'] ?? '')) {
+        $msg = 'Invalid security token. Please try again.';
+        $msgType = 'error';
+    } elseif (($_POST['form_type'] ?? '') === 'password') {
+        $current = (string)($_POST['current_password'] ?? '');
+        $newPw   = (string)($_POST['new_password'] ?? '');
+        $confirm = (string)($_POST['confirm_password'] ?? '');
+        if (strlen($newPw) < 8) {
+            $msg = 'New password must be at least 8 characters.';
+            $msgType = 'error';
+        } elseif ($newPw !== $confirm) {
+            $msg = 'New passwords do not match.';
+            $msgType = 'error';
+        } else {
+            $st = $conn->prepare("SELECT password FROM users WHERE id = ? LIMIT 1");
+            $st->bind_param('i', $userId);
+            $st->execute();
+            $hash = $st->get_result()->fetch_assoc()['password'] ?? '';
+            $st->close();
+            if (!password_verify($current, $hash)) {
+                $msg = 'Current password is incorrect.';
+                $msgType = 'error';
+            } else {
+                $newHash = password_hash($newPw, PASSWORD_DEFAULT);
+                $up = $conn->prepare("UPDATE users SET password = ? WHERE id = ?");
+                $up->bind_param('si', $newHash, $userId);
+                $up->execute();
+                $up->close();
+                $msg = 'Password updated successfully.';
+            }
+        }
+    } else {
+        $fullName = trim((string)($_POST['full_name'] ?? ''));
+        $email    = trim((string)($_POST['email'] ?? ''));
+        $ageRaw   = trim((string)($_POST['age'] ?? ''));
+        $age      = ($ageRaw === '') ? null : (int)$ageRaw;
+        $sex      = in_array($_POST['sex'] ?? '', ['male', 'female', 'other'], true) ? $_POST['sex'] : null;
+        $activity = array_key_exists($_POST['activity_level'] ?? '', BP_ACTIVITY_MULTIPLIERS) ? $_POST['activity_level'] : 'moderate';
+        $units    = in_array($_POST['preferred_units'] ?? '', ['metric', 'imperial'], true) ? $_POST['preferred_units'] : 'metric';
+        $isPreg   = !empty($_POST['is_pregnant_or_postpartum']) ? 1 : 0;
+        $medFlag  = !empty($_POST['medical_notes_flag']) ? 1 : 0;
+
+        if ($email !== '' && !filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            $msg = 'Please enter a valid email address.';
+            $msgType = 'error';
+        } elseif ($age !== null && ($age < 5 || $age > 110)) {
+            $msg = 'Age must be between 5 and 110.';
+            $msgType = 'error';
+        } else {
+            $emailVal = $email !== '' ? $email : null;
+            $nameVal  = $fullName !== '' ? $fullName : null;
+            $st = @$conn->prepare("UPDATE users SET full_name=?, email=?, age=?, sex=?, activity_level=?, preferred_units=?, is_pregnant_or_postpartum=?, medical_notes_flag=? WHERE id=?");
+            if ($st) {
+                $st->bind_param('ssisssiii', $nameVal, $emailVal, $age, $sex, $activity, $units, $isPreg, $medFlag, $userId);
+                if ($st->execute()) {
+                    $_SESSION['preferred_units'] = $units;
+                    $msg = 'Profile and preferences saved.';
+                } else {
+                    $msg = ($st->errno === 1062) ? 'That email is already used by another account.' : 'Could not save profile changes.';
+                    $msgType = 'error';
+                }
+                $st->close();
+            } else {
+                $msg = 'Please import database/migration_biopulse.sql to enable extended profile settings.';
+                $msgType = 'error';
+            }
+            $user = bp_current_user($conn, $userId);
+        }
+    }
+}
+
+bp_render_header('Profile & Settings', 'profile', ['units' => $user['preferred_units'] ?? 'metric']);
+?>
+<div class="page-header">
+    <div>
+        <h1>Profile &amp; Settings</h1>
+        <p>Manage your personal information, password, measurement units, appearance, and safety context.</p>
+    </div>
+</div>
+
+<?php if ($msg): ?>
+<div class="alert alert-<?= bp_e($msgType) ?>"><?= bp_e($msg) ?></div>
+<?php endif; ?>
+
+<div class="grid-asymmetric">
+    <form method="POST" action="profile.php" class="panel">
+        <input type="hidden" name="csrf_token" value="<?= bp_e(bp_csrf_token()) ?>">
+        <input type="hidden" name="form_type" value="profile">
+        <h2 class="panel-title mb-2">Personal Information</h2>
+        <div class="form-row">
+            <div class="form-group">
+                <label class="form-label" for="p-user">Username</label>
+                <input type="text" id="p-user" value="<?= bp_e($user['username']) ?>" disabled>
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="p-name">Full Name</label>
+                <input type="text" id="p-name" name="full_name" value="<?= bp_e($user['full_name'] ?? '') ?>" maxlength="100">
+            </div>
+        </div>
+        <div class="form-group">
+            <label class="form-label" for="p-email">Email Address (optional)</label>
+            <input type="email" id="p-email" name="email" value="<?= bp_e($user['email'] ?? '') ?>" maxlength="160">
+        </div>
+        <div class="form-row-3">
+            <div class="form-group">
+                <label class="form-label" for="p-age">Age (years)</label>
+                <input type="number" id="p-age" name="age" min="5" max="110" value="<?= bp_e($user['age'] ?? '') ?>">
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="p-sex">Sex (for BMR/WHR)</label>
+                <select id="p-sex" name="sex">
+                    <option value="">Not specified</option>
+                    <option value="male" <?= ($user['sex'] ?? '') === 'male' ? 'selected' : '' ?>>Male</option>
+                    <option value="female" <?= ($user['sex'] ?? '') === 'female' ? 'selected' : '' ?>>Female</option>
+                    <option value="other" <?= ($user['sex'] ?? '') === 'other' ? 'selected' : '' ?>>Other / Prefer not to say</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="p-units">Preferred Units</label>
+                <select id="p-units" name="preferred_units">
+                    <option value="metric" <?= ($user['preferred_units'] ?? 'metric') === 'metric' ? 'selected' : '' ?>>Metric (kg, cm)</option>
+                    <option value="imperial" <?= ($user['preferred_units'] ?? '') === 'imperial' ? 'selected' : '' ?>>Imperial (lbs, ft/in)</option>
+                </select>
+            </div>
+        </div>
+        <div class="form-group">
+            <label class="form-label" for="p-activity">Default Activity Level</label>
+            <select id="p-activity" name="activity_level">
+                <?php foreach (BP_ACTIVITY_MULTIPLIERS as $k => $info): ?>
+                <option value="<?= bp_e($k) ?>" <?= ($user['activity_level'] ?? 'moderate') === $k ? 'selected' : '' ?>><?= bp_e($info['label']) ?></option>
+                <?php endforeach; ?>
+            </select>
+        </div>
+
+        <h3 class="panel-title mt-3 mb-1">Safety Context</h3>
+        <p class="tiny muted mb-1">Prevents inappropriate calorie-deficit suggestions in the AI Meal Planner.</p>
+        <div class="stack" style="gap:8px;">
+            <label class="checkbox-row">
+                <input type="checkbox" name="is_pregnant_or_postpartum" value="1" <?= !empty($user['is_pregnant_or_postpartum']) ? 'checked' : '' ?>>
+                <span>I am currently pregnant or postpartum.</span>
+            </label>
+            <label class="checkbox-row">
+                <input type="checkbox" name="medical_notes_flag" value="1" <?= !empty($user['medical_notes_flag']) ? 'checked' : '' ?>>
+                <span>I have a medical condition or dietary restriction requiring professional guidance.</span>
+            </label>
+        </div>
+
+        <button type="submit" class="btn btn-primary mt-3">Save Profile &amp; Settings</button>
+    </form>
+
+    <div class="stack">
+        <form method="POST" action="profile.php" class="panel">
+            <input type="hidden" name="csrf_token" value="<?= bp_e(bp_csrf_token()) ?>">
+            <input type="hidden" name="form_type" value="password">
+            <h2 class="panel-title mb-2">Change Password</h2>
+            <div class="form-group">
+                <label class="form-label" for="pw-cur">Current Password</label>
+                <input type="password" id="pw-cur" name="current_password" required autocomplete="current-password">
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="pw-new">New Password (min 8 chars)</label>
+                <input type="password" id="pw-new" name="new_password" minlength="8" required autocomplete="new-password">
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="pw-cnf">Confirm New Password</label>
+                <input type="password" id="pw-cnf" name="confirm_password" minlength="8" required autocomplete="new-password">
+            </div>
+            <button type="submit" class="btn btn-secondary btn-block">Update Password</button>
+        </form>
+
+        <div class="panel">
+            <h2 class="panel-title mb-1">Appearance &amp; Account</h2>
+            <p class="small muted mb-2">Switch between light and dark themes or manage your exported PDF report.</p>
+            <div style="display:flex; gap:10px; flex-wrap:wrap;">
+                <button type="button" class="btn btn-secondary btn-sm theme-toggle-btn" style="width:auto; padding:6px 14px;">🌙</button>
+                <a href="reports.php" class="btn btn-ghost btn-sm">My PDF Report</a>
+                <a href="logout.php" class="btn btn-danger btn-sm">Sign Out</a>
+            </div>
+        </div>
+    </div>
+</div>
+<?php bp_render_footer(); ?>

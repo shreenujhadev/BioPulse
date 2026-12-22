@@ -1,0 +1,211 @@
+<?php
+require_once __DIR__ . '/includes/bootstrap.php';
+require_once __DIR__ . '/config/db.php';
+require_once __DIR__ . '/includes/health.php';
+require_once __DIR__ . '/includes/layout.php';
+
+bp_require_auth_page();
+$userId = (int)$_SESSION['user_id'];
+$user = bp_current_user($conn, $userId);
+$units = $user['preferred_units'] ?? 'metric';
+$records = bp_all_assessments($conn, $userId, 100);
+
+$chron = array_reverse($records);
+$labels = array_map(static fn($r) => date('M j, Y', strtotime($r['created_at'])), $chron);
+$weights = array_map(static fn($r) => round((float)$r['weight_kg'], 1), $chron);
+$bmis = array_map(static fn($r) => round((float)$r['bmi_score'], 1), $chron);
+
+$oldest = count($records) > 1 ? end($records) : null;
+$newest = $records[0] ?? null;
+
+bp_render_header('Progress Tracker', 'progress', ['charts' => true, 'units' => $units]);
+?>
+<div class="page-header">
+    <div>
+        <h1>Health History &amp; Progress Tracker</h1>
+        <p>Compare historical assessments, visualize weight &amp; BMI changes, and manage individual records.</p>
+    </div>
+    <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <a href="api/report_pdf.php" class="btn btn-secondary btn-sm">Download PDF</a>
+        <a href="calculators.php" class="btn btn-primary btn-sm">New Assessment</a>
+    </div>
+</div>
+
+<?php if (empty($records)): ?>
+<div class="panel empty-state">
+    <h3>No assessment records yet</h3>
+    <p>Once you run a health calculation, every snapshot will appear here with trend charts and historical comparisons.</p>
+    <a href="calculators.php" class="btn btn-primary">Run First Assessment</a>
+</div>
+<?php else: ?>
+
+<?php if ($oldest && $newest):
+    $dw = (float)$newest['weight_kg'] - (float)$oldest['weight_kg'];
+    $db = (float)$newest['bmi_score'] - (float)$oldest['bmi_score'];
+?>
+<div class="grid-3 mb-3">
+    <div class="stat-tile">
+        <div class="stat-label">Total Recorded Assessments</div>
+        <div class="stat-value"><?= count($records) ?></div>
+        <div class="stat-meta"><?= bp_e(date('M j, Y', strtotime($oldest['created_at']))) ?> &rarr; <?= bp_e(date('M j, Y', strtotime($newest['created_at']))) ?></div>
+    </div>
+    <div class="stat-tile">
+        <div class="stat-label">Weight Change (First &rarr; Latest)</div>
+        <div class="stat-value" id="cmp-weight-diff"><?= ($dw > 0 ? '+' : '') . bp_e(number_format($dw, 1)) ?> kg</div>
+        <div class="stat-meta">Start: <span data-kg="<?= bp_e($oldest['weight_kg']) ?>"><?= bp_e(bp_format_weight((float)$oldest['weight_kg'], $units)) ?></span></div>
+    </div>
+    <div class="stat-tile">
+        <div class="stat-label">BMI Change (First &rarr; Latest)</div>
+        <div class="stat-value"><?= ($db > 0 ? '+' : '') . bp_e(number_format($db, 1)) ?></div>
+        <div class="stat-meta">Start: <?= bp_e(number_format((float)$oldest['bmi_score'], 1)) ?> &rarr; Latest: <?= bp_e(number_format((float)$newest['bmi_score'], 1)) ?></div>
+    </div>
+</div>
+<?php endif; ?>
+
+<div class="grid-2 mb-3">
+    <div class="panel">
+        <div class="panel-header">
+            <h2 class="panel-title">Weight Trend</h2>
+            <span class="tiny muted" id="prog-w-unit"></span>
+        </div>
+        <div class="chart-box"><canvas id="progWeightChart"></canvas></div>
+    </div>
+    <div class="panel">
+        <div class="panel-header">
+            <h2 class="panel-title">BMI Trend</h2>
+            <span class="tiny muted">BMI (kg/m&sup2;)</span>
+        </div>
+        <div class="chart-box"><canvas id="progBmiChart"></canvas></div>
+    </div>
+</div>
+
+<div class="panel">
+    <div class="panel-header">
+        <h2 class="panel-title">Saved Assessments (<?= count($records) ?>)</h2>
+    </div>
+    <div class="table-wrap">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Date</th>
+                    <th>Weight</th>
+                    <th>Height</th>
+                    <th>BMI</th>
+                    <th>Classification</th>
+                    <th>BMR / TDEE</th>
+                    <th>WHR</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+            <tbody id="records-tbody">
+                <?php foreach ($records as $r):
+                    $bmi = (float)$r['bmi_score'];
+                    $rage = $r['age'] !== null ? (int)$r['age'] : null;
+                    $cat = $r['bmi_category'] ?: bp_bmi_category($bmi, $rage);
+                ?>
+                <tr data-row="<?= bp_e($r['record_type'] . '-' . $r['id']) ?>">
+                    <td>
+                        <div><?= bp_e(date('M j, Y', strtotime($r['created_at']))) ?></div>
+                        <div class="tiny muted"><?= bp_e(date('g:i A', strtotime($r['created_at']))) ?></div>
+                    </td>
+                    <td data-kg="<?= bp_e($r['weight_kg']) ?>"><?= bp_e(bp_format_weight((float)$r['weight_kg'], $units)) ?></td>
+                    <td data-cm="<?= bp_e($r['height_cm']) ?>"><?= bp_e(bp_format_height((float)$r['height_cm'], $units)) ?></td>
+                    <td><strong><?= bp_e(number_format($bmi, 1)) ?></strong></td>
+                    <td><span class="badge badge-<?= bp_e(bp_bmi_color_class($bmi, $rage)) ?>"><?= bp_e($cat) ?></span></td>
+                    <td><?= !empty($r['bmr_kcal']) ? bp_e(number_format((float)$r['bmr_kcal'], 0) . ' / ' . number_format((float)$r['tdee_kcal'], 0)) : '<span class="muted">—</span>' ?></td>
+                    <td><?= !empty($r['whr_ratio']) ? bp_e($r['whr_ratio'] . ' (' . ($r['whr_risk'] ?? '') . ')') : '<span class="muted">—</span>' ?></td>
+                    <td>
+                        <button type="button" class="btn btn-danger btn-sm del-rec-btn"
+                            data-id="<?= (int)$r['id'] ?>"
+                            data-type="<?= bp_e($r['record_type']) ?>">Delete</button>
+                    </td>
+                </tr>
+                <?php endforeach; ?>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    const labels = <?= json_encode($labels) ?>;
+    const weightsKg = <?= json_encode($weights) ?>;
+    const bmis = <?= json_encode($bmis) ?>;
+    const diffKg = <?= json_encode($oldest && $newest ? round((float)$newest['weight_kg'] - (float)$oldest['weight_kg'], 2) : null) ?>;
+
+    let wc, bc;
+    function draw() {
+        const u = window.BioPulse.getUnits();
+        const diffEl = document.getElementById('cmp-weight-diff');
+        if (diffEl && diffKg !== null) {
+            const val = u === 'imperial' ? diffKg * 2.20462262 : diffKg;
+            diffEl.textContent = `${val > 0 ? '+' : ''}${val.toFixed(1)} ${u === 'imperial' ? 'lbs' : 'kg'}`;
+        }
+        if (typeof Chart === 'undefined') return;
+        const isDark = document.documentElement.classList.contains('dark-mode');
+        const unitLabel = u === 'imperial' ? 'lbs' : 'kg';
+        document.getElementById('prog-w-unit').textContent = unitLabel;
+        const tc = isDark ? '#93a4b4' : '#5c6b7a';
+        const gc = isDark ? '#233340' : '#e8edf1';
+        const opts = {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: {
+                x: { ticks: { color: tc }, grid: { color: gc } },
+                y: { ticks: { color: tc }, grid: { color: gc } },
+            },
+        };
+        if (wc) wc.destroy();
+        if (bc) bc.destroy();
+        wc = new Chart(document.getElementById('progWeightChart'), {
+            type: 'line',
+            data: {
+                labels,
+                datasets: [{
+                    data: weightsKg.map(k => u === 'imperial' ? +(k * 2.20462262).toFixed(1) : k),
+                    borderColor: isDark ? '#22b3aa' : '#0e746f',
+                    backgroundColor: isDark ? 'rgba(34,179,170,0.16)' : 'rgba(14,116,111,0.12)',
+                    fill: true, tension: 0.3,
+                }],
+            },
+            options: opts,
+        });
+        bc = new Chart(document.getElementById('progBmiChart'), {
+            type: 'line',
+            data: {
+                labels,
+                datasets: [{
+                    data: bmis,
+                    borderColor: '#2563eb',
+                    backgroundColor: 'rgba(37,99,235,0.1)',
+                    fill: true, tension: 0.3,
+                }],
+            },
+            options: opts,
+        });
+    }
+    draw();
+    window.addEventListener('biopulse:units', draw);
+    window.addEventListener('biopulse:theme', draw);
+
+    document.querySelectorAll('.del-rec-btn').forEach(btn => {
+        btn.addEventListener('click', async () => {
+            if (!confirm('Delete this health assessment record permanently?')) return;
+            const id = Number(btn.getAttribute('data-id'));
+            const record_type = btn.getAttribute('data-type');
+            btn.disabled = true;
+            const res = await window.BioPulse.postJson('api/records.php', { id, record_type });
+            if (res.status === 'success') {
+                document.querySelector(`[data-row="${record_type}-${id}"]`)?.remove();
+                window.BioPulse.toast('Record deleted.', 'success');
+            } else {
+                btn.disabled = false;
+                window.BioPulse.toast(res.message || 'Could not delete record.', 'error');
+            }
+        });
+    });
+});
+</script>
+<?php endif; ?>
+<?php bp_render_footer(); ?>

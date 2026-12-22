@@ -1,0 +1,13 @@
+# Secrets & local configuration
+config/env.php
+.env
+biopulse_legacy_backup.sql
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+*.log
+*.bak
+
+# Dependencies (if added later)
+vendor/
