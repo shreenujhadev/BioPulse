@@ -233,8 +233,8 @@ window.BioPulse = (function () {
 
     function chartOptions(unitSuffix = '') {
         const isDark = document.documentElement.classList.contains('dark-mode');
-        const textColor = isDark ? '#8da0b2' : '#64748b';
-        const gridColor = isDark ? 'rgba(255,255,255,0.06)' : 'rgba(15,23,42,0.06)';
+        const textColor = isDark ? '#9eb3a8' : '#556a64';
+        const gridColor = isDark ? 'rgba(246,245,239,0.07)' : 'rgba(23,63,57,0.07)';
         return {
             responsive: true,
             maintainAspectRatio: false,
@@ -242,9 +242,9 @@ window.BioPulse = (function () {
             plugins: {
                 legend: { display: false },
                 tooltip: {
-                    backgroundColor: isDark ? '#17222c' : '#0f172a',
-                    titleColor: '#eef3f7',
-                    bodyColor: '#eef3f7',
+                    backgroundColor: isDark ? '#1b2b26' : '#173f39',
+                    titleColor: '#f6f5ef',
+                    bodyColor: '#f6f5ef',
                     padding: 10,
                     cornerRadius: 8,
                     displayColors: false,

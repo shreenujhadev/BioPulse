@@ -175,21 +175,21 @@ function bp_email_template(string $heading, string $intro, string $ctaLabel, str
     $html = <<<HTML
 <!DOCTYPE html>
 <html lang="en">
-<body style="margin:0;padding:24px;background:#f4f7f9;font-family:Inter,Arial,sans-serif;color:#14212b;">
-  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:560px;margin:0 auto;background:#ffffff;border:1px solid #dbe3ea;border-radius:12px;overflow:hidden;">
+<body style="margin:0;padding:24px;background:#F6F5EF;font-family:Inter,Arial,sans-serif;color:#172B27;">
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:560px;margin:0 auto;background:#FCFBF7;border:1px solid #DCDFD4;border-radius:12px;overflow:hidden;">
     <tr>
-      <td style="padding:20px 24px;background:#0e746f;color:#ffffff;font-size:18px;font-weight:700;">BioPulse</td>
+      <td style="padding:20px 24px;background:#173F39;color:#F6F5EF;font-size:18px;font-weight:700;">BioPulse</td>
     </tr>
     <tr>
       <td style="padding:24px;">
-        <h1 style="margin:0 0 12px;font-size:20px;color:#14212b;">{$safeHeading}</h1>
-        <p style="margin:0 0 20px;font-size:14px;line-height:1.6;color:#4a5a68;">{$safeIntro}</p>
+        <h1 style="margin:0 0 12px;font-size:20px;color:#172B27;">{$safeHeading}</h1>
+        <p style="margin:0 0 20px;font-size:14px;line-height:1.6;color:#556A64;">{$safeIntro}</p>
         <p style="margin:0 0 20px;">
-          <a href="{$safeUrl}" style="display:inline-block;padding:12px 22px;background:#0e746f;color:#ffffff;text-decoration:none;border-radius:8px;font-size:14px;font-weight:600;">{$safeLabel}</a>
+          <a href="{$safeUrl}" style="display:inline-block;padding:12px 22px;background:#173F39;color:#F6F5EF;text-decoration:none;border-radius:8px;font-size:14px;font-weight:600;">{$safeLabel}</a>
         </p>
-        <p style="margin:0 0 14px;font-size:12px;line-height:1.5;color:#64748b;word-break:break-all;">If the button doesn't work, copy and paste this link:<br>{$safeUrl}</p>
-        <hr style="border:none;border-top:1px solid #e2e8f0;margin:20px 0;">
-        <p style="margin:0;font-size:12px;line-height:1.5;color:#64748b;">{$safeFootnote}</p>
+        <p style="margin:0 0 14px;font-size:12px;line-height:1.5;color:#788A84;word-break:break-all;">If the button doesn't work, copy and paste this link:<br>{$safeUrl}</p>
+        <hr style="border:none;border-top:1px solid #DCDFD4;margin:20px 0;">
+        <p style="margin:0;font-size:12px;line-height:1.5;color:#788A84;">{$safeFootnote}</p>
       </td>
     </tr>
   </table>

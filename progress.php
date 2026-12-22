@@ -148,7 +148,8 @@ document.addEventListener('DOMContentLoaded', () => {
         const isDark = document.documentElement.classList.contains('dark-mode');
         const unitLabel = u === 'imperial' ? 'lbs' : 'kg';
         document.getElementById('prog-w-unit').textContent = unitLabel;
-        const accent = isDark ? '#22b3aa' : '#0e746f';
+        const accent = isDark ? '#a8cbb9' : '#173f39';
+        const secondary = isDark ? '#6f9e88' : '#4a7c69';
         if (wc) wc.destroy();
         if (bc) bc.destroy();
         wc = new Chart(document.getElementById('progWeightChart'), {
@@ -159,7 +160,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     data: weightsKg.map(k => u === 'imperial' ? +(k * 2.20462262).toFixed(1) : k),
                     borderColor: accent,
                     borderWidth: 2,
-                    backgroundColor: isDark ? 'rgba(34,179,170,0.12)' : 'rgba(14,116,111,0.08)',
+                    backgroundColor: isDark ? 'rgba(168,203,185,0.14)' : 'rgba(23,63,57,0.09)',
                     fill: true,
                     tension: 0.32,
                     pointRadius: 3.5,
@@ -175,14 +176,14 @@ document.addEventListener('DOMContentLoaded', () => {
                 labels,
                 datasets: [{
                     data: bmis,
-                    borderColor: isDark ? '#60a5fa' : '#2563eb',
+                    borderColor: secondary,
                     borderWidth: 2,
-                    backgroundColor: isDark ? 'rgba(96,165,250,0.12)' : 'rgba(37,99,235,0.07)',
+                    backgroundColor: isDark ? 'rgba(111,158,136,0.15)' : 'rgba(168,203,185,0.28)',
                     fill: true,
                     tension: 0.32,
                     pointRadius: 3.5,
                     pointHoverRadius: 5.5,
-                    pointBackgroundColor: isDark ? '#60a5fa' : '#2563eb',
+                    pointBackgroundColor: secondary,
                 }],
             },
             options: window.BioPulse.chartOptions('kg/m²'),

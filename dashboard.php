@@ -383,12 +383,12 @@ document.addEventListener('DOMContentLoaded', () => {
         const isWeight = mode === 'weight';
 
         const strokeColor = isWeight
-            ? (isDark ? '#22b3aa' : '#0e746f')
-            : (isDark ? '#60a5fa' : '#2563eb');
+            ? (isDark ? '#a8cbb9' : '#173f39')
+            : (isDark ? '#6f9e88' : '#4a7c69');
         const grad = ctx.createLinearGradient(0, 0, 0, 300);
         grad.addColorStop(0, isWeight
-            ? (isDark ? 'rgba(34,179,170,0.24)' : 'rgba(14,116,111,0.16)')
-            : (isDark ? 'rgba(96,165,250,0.22)' : 'rgba(37,99,235,0.14)'));
+            ? (isDark ? 'rgba(168,203,185,0.26)' : 'rgba(23,63,57,0.14)')
+            : (isDark ? 'rgba(111,158,136,0.24)' : 'rgba(168,203,185,0.34)'));
         grad.addColorStop(1, 'rgba(0,0,0,0)');
 
         const values = isWeight
@@ -403,7 +403,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 radius: values.length <= 12 ? 3.5 : 2,
                 hoverRadius: 6,
                 hoverBorderWidth: 3,
-                hoverBorderColor: isDark ? '#111a22' : '#ffffff',
+                hoverBorderColor: isDark ? '#1b2b26' : '#fcfbf7',
             },
         };
 

@@ -67,10 +67,10 @@ class BioPulsePdf {
     public function drawHeaderBar(string $title, string $subtitle): void {
         $barH = $subtitle ? 72 : 44;
         $barY = $this->height - $barH;
-        $this->drawRect(0, $barY, $this->width, $barH, [0.055, 0.455, 0.435]);
-        $this->drawText($title, $this->margin, $barY + ($subtitle ? 40 : 17), 'F2', $subtitle ? 18 : 13, [1, 1, 1]);
+        $this->drawRect(0, $barY, $this->width, $barH, [0.090, 0.247, 0.224]);
+        $this->drawText($title, $this->margin, $barY + ($subtitle ? 40 : 17), 'F2', $subtitle ? 18 : 13, [0.965, 0.961, 0.937]);
         if ($subtitle) {
-            $this->drawText($subtitle, $this->margin, $barY + 20, 'F1', 10, [0.86, 0.96, 0.95]);
+            $this->drawText($subtitle, $this->margin, $barY + 20, 'F1', 10, [0.659, 0.796, 0.725]);
         }
         $this->y = $barY - 26;
     }
@@ -78,9 +78,9 @@ class BioPulsePdf {
     public function sectionHeading(string $title): void {
         $this->ensureSpace(34);
         $this->y -= 6;
-        $this->drawText(strtoupper($title), $this->margin, $this->y, 'F2', 9.5, [0.055, 0.455, 0.435]);
+        $this->drawText(strtoupper($title), $this->margin, $this->y, 'F2', 9.5, [0.090, 0.247, 0.224]);
         $this->y -= 6;
-        $this->drawLine($this->margin, $this->y, $this->width - $this->margin, $this->y, [0.055, 0.455, 0.435], 1.0);
+        $this->drawLine($this->margin, $this->y, $this->width - $this->margin, $this->y, [0.659, 0.796, 0.725], 1.0);
         $this->y -= 16;
     }
 
@@ -90,9 +90,9 @@ class BioPulsePdf {
             $this->ensureSpace(44);
             foreach ($row as $idx => $item) {
                 $x = $this->margin + ($idx * ($colW + 16));
-                $this->drawRect($x, $this->y - 34, $colW, 38, [0.957, 0.969, 0.976]);
-                $this->drawText((string)$item[0], $x + 12, $this->y - 11, 'F1', 8.5, [0.39, 0.45, 0.52]);
-                $this->drawText((string)$item[1], $x + 12, $this->y - 26, 'F2', 11.5, [0.07, 0.11, 0.17]);
+                $this->drawRect($x, $this->y - 34, $colW, 38, [0.965, 0.961, 0.937]);
+                $this->drawText((string)$item[0], $x + 12, $this->y - 11, 'F1', 8.5, [0.333, 0.416, 0.392]);
+                $this->drawText((string)$item[1], $x + 12, $this->y - 26, 'F2', 11.5, [0.090, 0.169, 0.153]);
             }
             $this->y -= 48;
         }
@@ -114,10 +114,10 @@ class BioPulsePdf {
     public function simpleTable(array $headers, array $rows, array $colWidths): void {
         $totalW = array_sum($colWidths);
         $this->ensureSpace(26);
-        $this->drawRect($this->margin, $this->y - 16, $totalW, 20, [0.91, 0.94, 0.95]);
+        $this->drawRect($this->margin, $this->y - 16, $totalW, 20, [0.925, 0.925, 0.890]);
         $x = $this->margin;
         foreach ($headers as $i => $h) {
-            $this->drawText($h, $x + 6, $this->y - 10, 'F2', 8.5, [0.15, 0.23, 0.30]);
+            $this->drawText($h, $x + 6, $this->y - 10, 'F2', 8.5, [0.090, 0.247, 0.224]);
             $x += $colWidths[$i];
         }
         $this->y -= 20;
@@ -125,7 +125,7 @@ class BioPulsePdf {
         foreach ($rows as $rowIdx => $r) {
             $this->ensureSpace(20);
             if ($rowIdx % 2 === 1) {
-                $this->drawRect($this->margin, $this->y - 14, $totalW, 18, [0.976, 0.982, 0.986]);
+                $this->drawRect($this->margin, $this->y - 14, $totalW, 18, [0.965, 0.961, 0.937]);
             }
             $x = $this->margin;
             foreach ($r as $i => $cell) {
@@ -134,7 +134,7 @@ class BioPulsePdf {
                 if (strlen($txt) > $maxLen) {
                     $txt = substr($txt, 0, $maxLen - 2) . '..';
                 }
-                $this->drawText($txt, $x + 6, $this->y - 9, 'F1', 8.5, [0.15, 0.20, 0.26]);
+                $this->drawText($txt, $x + 6, $this->y - 9, 'F1', 8.5, [0.090, 0.169, 0.153]);
                 $x += $colWidths[$i];
             }
             $this->y -= 18;
@@ -143,14 +143,14 @@ class BioPulsePdf {
     }
 
     private function drawFooterText(): void {
-        $this->drawLine($this->margin, 44, $this->width - $this->margin, 44, [0.85, 0.88, 0.91], 0.6);
+        $this->drawLine($this->margin, 44, $this->width - $this->margin, 44, [0.863, 0.875, 0.831], 0.6);
         $this->drawText(
             'BioPulse Health & Wellness Report  |  Informational estimates only -- not a medical diagnosis.',
             $this->margin,
             30,
             'F1',
             7.8,
-            [0.45, 0.50, 0.56]
+            [0.333, 0.416, 0.392]
         );
     }
 
