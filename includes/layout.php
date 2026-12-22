@@ -1,5 +1,5 @@
 <?php
-// includes/layout.php — Unified BioPulse design-system shell (public & authenticated)
+// includes/layout.php — Unified BioPulse shell with profile avatar dropdown & zero-flash theming
 
 require_once __DIR__ . '/bootstrap.php';
 
@@ -10,23 +10,37 @@ function bp_logo_svg(): string {
         . '</svg>';
 }
 
-function bp_theme_icons_svg(): string {
-    $moon = '<svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
-        . '<path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/></svg>';
-    $sun = '<svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
-        . '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>';
-    return $moon . $sun;
+function bp_user_initials(string $displayName): string {
+    $clean = trim(preg_replace('/\s+/', ' ', $displayName));
+    if ($clean === '') return 'U';
+    $parts = explode(' ', $clean);
+    if (count($parts) >= 2) {
+        return strtoupper(mb_substr($parts[0], 0, 1) . mb_substr($parts[count($parts) - 1], 0, 1));
+    }
+    return strtoupper(mb_substr($clean, 0, min(2, mb_strlen($clean))));
+}
+
+function bp_avatar_markup(array $user, string $sizeClass = ''): string {
+    $displayName = $user['full_name'] ?: ($user['username'] ?? 'User');
+    $avatarUrl = trim((string)($user['avatar_url'] ?? ''));
+    if ($avatarUrl !== '' && filter_var($avatarUrl, FILTER_VALIDATE_URL)) {
+        return '<span class="bp-avatar ' . bp_e($sizeClass) . '"><img src="' . bp_e($avatarUrl) . '" alt="' . bp_e($displayName) . '"></span>';
+    }
+    return '<span class="bp-avatar ' . bp_e($sizeClass) . '" aria-hidden="true">' . bp_e(bp_user_initials($displayName)) . '</span>';
 }
 
 function bp_render_public_start(string $title, string $actionsHtml = '', string $assetPrefix = ''): void {
+    $sessionTheme = $_SESSION['preferred_theme'] ?? null;
+    $defaultClass = ($sessionTheme === 'light') ? '' : 'dark-mode';
+    $themeColor = ($sessionTheme === 'light') ? '#F6F5EF' : '#101C19';
     ?>
 <!DOCTYPE html>
-<html lang="en" class="dark-mode">
+<html lang="en" class="<?= bp_e($defaultClass) ?>" data-auth="0">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="color-scheme" content="dark light">
-    <meta name="theme-color" content="#101C19" id="bp-theme-color">
+    <meta name="theme-color" content="<?= bp_e($themeColor) ?>" id="bp-theme-color">
     <title><?= bp_e($title) ?> — BioPulse</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -39,8 +53,10 @@ function bp_render_public_start(string $title, string $actionsHtml = '', string 
           document.documentElement.classList.remove('dark-mode');
           var m = document.getElementById('bp-theme-color');
           if (m) m.setAttribute('content', '#F6F5EF');
-        } else {
+        } else if (saved === 'dark') {
           document.documentElement.classList.add('dark-mode');
+          var m2 = document.getElementById('bp-theme-color');
+          if (m2) m2.setAttribute('content', '#101C19');
         }
       })();
     </script>
@@ -49,10 +65,11 @@ function bp_render_public_start(string $title, string $actionsHtml = '', string 
     <header class="public-header">
         <nav class="public-nav" aria-label="Primary">
             <a href="<?= bp_e($assetPrefix) ?>index.php" class="brand"><?= bp_logo_svg() ?><span>BioPulse</span></a>
+            <?php if ($actionsHtml !== ''): ?>
             <div class="public-nav-actions">
-                <button type="button" class="icon-btn theme-toggle-btn" aria-label="Toggle color theme" title="Toggle light/dark mode"><?= bp_theme_icons_svg() ?></button>
                 <?= $actionsHtml ?>
             </div>
+            <?php endif; ?>
         </nav>
     </header>
     <?php
@@ -68,9 +85,34 @@ function bp_render_public_end(string $assetPrefix = ''): void {
 
 function bp_render_header(string $title, string $active = 'dashboard', array $options = []): void {
     $csrf = bp_csrf_token();
-    $userUnits = $options['units'] ?? ($_SESSION['preferred_units'] ?? 'metric');
-    $username = $_SESSION['username'] ?? '';
+    $user = $options['user'] ?? null;
+    if (!$user && !empty($_SESSION['user_id']) && isset($GLOBALS['conn']) && $GLOBALS['conn'] instanceof mysqli) {
+        $user = bp_current_user($GLOBALS['conn'], (int)$_SESSION['user_id']);
+    }
+    if (!$user) {
+        $user = [
+            'username' => $_SESSION['username'] ?? 'User',
+            'full_name' => null,
+            'email' => null,
+            'email_verified_at' => null,
+            'preferred_units' => $_SESSION['preferred_units'] ?? 'metric',
+            'preferred_theme' => $_SESSION['preferred_theme'] ?? 'dark',
+        ];
+    }
+
+    $userUnits = in_array($options['units'] ?? ($user['preferred_units'] ?? 'metric'), ['metric', 'imperial'], true)
+        ? ($options['units'] ?? ($user['preferred_units'] ?? 'metric')) : 'metric';
+    $userTheme = in_array($options['theme'] ?? ($user['preferred_theme'] ?? ($_SESSION['preferred_theme'] ?? 'dark')), ['dark', 'light'], true)
+        ? ($options['theme'] ?? ($user['preferred_theme'] ?? ($_SESSION['preferred_theme'] ?? 'dark'))) : 'dark';
+    $_SESSION['preferred_units'] = $userUnits;
+    $_SESSION['preferred_theme'] = $userTheme;
+
+    $displayName = $user['full_name'] ?: ($user['username'] ?? 'User');
+    $emailText = !empty($user['email']) ? (string)$user['email'] : '';
+    $isVerified = !empty($user['email_verified_at']);
     $loadChartJs = !empty($options['charts']);
+    $themeColor = $userTheme === 'light' ? '#F6F5EF' : '#101C19';
+
     $navGroups = [
         'Overview' => [
             'dashboard'   => ['Dashboard', 'dashboard.php', 'M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0h6'],
@@ -82,18 +124,18 @@ function bp_render_header(string $title, string $active = 'dashboard', array $op
             'reports'     => ['PDF Reports', 'reports.php', 'M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z'],
         ],
         'Account' => [
-            'profile'     => ['Profile & Settings', 'profile.php', 'M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z'],
+            'profile'     => ['Settings', 'profile.php', 'M12 15a3 3 0 100-6 3 3 0 000 6z M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 01-2.83 2.83l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06a1.65 1.65 0 00.33-1.82 1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06a1.65 1.65 0 001.82.33H9a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06a1.65 1.65 0 00-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z'],
         ],
     ];
     $flash = bp_flash_get();
     ?>
 <!DOCTYPE html>
-<html lang="en" class="dark-mode" data-units="<?= bp_e($userUnits) ?>">
+<html lang="en" class="<?= $userTheme === 'light' ? '' : 'dark-mode' ?>" data-theme="<?= bp_e($userTheme) ?>" data-units="<?= bp_e($userUnits) ?>" data-auth="1">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="color-scheme" content="dark light">
-    <meta name="theme-color" content="#101C19" id="bp-theme-color">
+    <meta name="theme-color" content="<?= bp_e($themeColor) ?>" id="bp-theme-color">
     <meta name="csrf-token" content="<?= bp_e($csrf) ?>">
     <title><?= bp_e($title) ?> — BioPulse</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -105,18 +147,14 @@ function bp_render_header(string $title, string $active = 'dashboard', array $op
     <?php endif; ?>
     <script>
       (function(){
-        var saved = localStorage.getItem('bp_theme') || localStorage.getItem('theme');
-        if (saved === 'light') {
-          document.documentElement.classList.remove('dark-mode');
-          var m = document.getElementById('bp-theme-color');
-          if (m) m.setAttribute('content', '#F6F5EF');
-        } else {
-          document.documentElement.classList.add('dark-mode');
-        }
-        var savedUnits = localStorage.getItem('bp_units');
-        if (savedUnits === 'metric' || savedUnits === 'imperial') {
-          document.documentElement.setAttribute('data-units', savedUnits);
-        }
+        var doc = document.documentElement;
+        var t = doc.getAttribute('data-theme') === 'light' ? 'light' : 'dark';
+        var u = doc.getAttribute('data-units') === 'imperial' ? 'imperial' : 'metric';
+        try {
+          localStorage.setItem('bp_theme', t);
+          localStorage.setItem('theme', t);
+          localStorage.setItem('bp_units', u);
+        } catch(e) {}
       })();
     </script>
 </head>
@@ -138,7 +176,7 @@ function bp_render_header(string $title, string $active = 'dashboard', array $op
                 <div class="sidebar-section-label"><?= bp_e($groupLabel) ?></div>
                 <?php foreach ($items as $key => [$label, $href, $path]): ?>
                 <a href="<?= bp_e($href) ?>" class="nav-item <?= $active === $key ? 'active' : '' ?>">
-                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                         <path d="<?= $path ?>"/>
                     </svg>
                     <span><?= bp_e($label) ?></span>
@@ -148,14 +186,13 @@ function bp_render_header(string $title, string $active = 'dashboard', array $op
         </nav>
 
         <div class="sidebar-footer">
-            <div class="sidebar-user">
-                <div class="avatar-dot"><?= bp_e(strtoupper(substr($username ?: 'U', 0, 1))) ?></div>
-                <div class="sidebar-user-meta">
-                    <div class="sidebar-user-name"><?= bp_e($username) ?></div>
-                    <div class="sidebar-user-sub">Personal Account</div>
-                </div>
+            <div class="sidebar-legal">
+                <a href="privacy.php">Privacy</a>
+                <span>&middot;</span>
+                <a href="terms.php">Terms</a>
+                <span>&middot;</span>
+                <a href="disclaimer.php">Disclaimer</a>
             </div>
-            <a href="logout.php" class="btn btn-ghost btn-sm btn-block">Sign Out</a>
         </div>
     </aside>
 
@@ -171,12 +208,58 @@ function bp_render_header(string $title, string $active = 'dashboard', array $op
                 </button>
                 <span class="topbar-title"><?= bp_e($title) ?></span>
             </div>
+
             <div class="topbar-right">
-                <div class="unit-toggle" role="group" aria-label="Unit system">
-                    <button type="button" class="unit-btn" data-unit-set="metric">kg / cm</button>
-                    <button type="button" class="unit-btn" data-unit-set="imperial">lb / ft</button>
+                <div class="account-menu-wrap" id="bp-account-wrap">
+                    <button
+                        type="button"
+                        class="avatar-trigger"
+                        id="bp-account-btn"
+                        aria-haspopup="menu"
+                        aria-expanded="false"
+                        aria-controls="bp-account-menu"
+                        aria-label="Account menu for <?= bp_e($displayName) ?>"
+                    >
+                        <?= bp_avatar_markup($user, 'bp-avatar-sm') ?>
+                    </button>
+
+                    <div class="account-dropdown" id="bp-account-menu" role="menu" aria-hidden="true">
+                        <div class="account-dd-head">
+                            <?= bp_avatar_markup($user, 'bp-avatar-lg') ?>
+                            <div class="account-dd-identity">
+                                <div class="account-dd-name"><?= bp_e($displayName) ?></div>
+                                <div class="account-dd-email"><?= bp_e($emailText !== '' ? $emailText : 'No email added') ?></div>
+                                <div class="mt-1">
+                                    <?php if ($emailText === ''): ?>
+                                        <span class="badge badge-neutral">Email not set</span>
+                                    <?php elseif ($isVerified): ?>
+                                        <span class="badge badge-normal">Verified</span>
+                                    <?php else: ?>
+                                        <a href="verify-email.php?pending=1" class="badge badge-over" style="text-decoration:none;">Unverified</a>
+                                    <?php endif; ?>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="account-dd-divider"></div>
+
+                        <a href="profile.php#profile" class="account-dd-item" role="menuitem">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                            <span>View Profile</span>
+                        </a>
+                        <a href="profile.php#appearance" class="account-dd-item" role="menuitem">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 01-2.83 2.83l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06a1.65 1.65 0 00.33-1.82 1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06a1.65 1.65 0 001.82.33H9a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06a1.65 1.65 0 00-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg>
+                            <span>Account Settings</span>
+                        </a>
+
+                        <div class="account-dd-divider"></div>
+
+                        <a href="logout.php" class="account-dd-item account-dd-signout" role="menuitem">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+                            <span>Sign Out</span>
+                        </a>
+                    </div>
                 </div>
-                <button type="button" class="icon-btn theme-toggle-btn" aria-label="Toggle color theme" title="Toggle light/dark mode"><?= bp_theme_icons_svg() ?></button>
             </div>
         </header>
 

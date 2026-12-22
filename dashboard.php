@@ -55,7 +55,7 @@ if ($latest) {
 $hour = (int)date('G');
 $greeting = $hour < 12 ? 'Good morning' : ($hour < 17 ? 'Good afternoon' : 'Good evening');
 
-bp_render_header('Dashboard', 'dashboard', ['charts' => true, 'units' => $units]);
+bp_render_header('Dashboard', 'dashboard', ['charts' => true, 'user' => $user, 'units' => $units]);
 ?>
 <div class="fluid-dash">
 
@@ -120,7 +120,7 @@ bp_render_header('Dashboard', 'dashboard', ['charts' => true, 'units' => $units]
                     </svg>
                     <div class="bmi-ring-center">
                         <span class="bmi-ring-kicker">BMI Est.</span>
-                        <span class="bmi-ring-value"><?= bp_e(number_format($bmiVal, 1)) ?></span>
+                        <span class="bmi-ring-value" id="bmi-ring-value" data-target="<?= bp_e(number_format($bmiVal, 1, '.', '')) ?>"><?= bp_e(number_format($bmiVal, 1)) ?></span>
                         <span class="bmi-ring-unit">kg / m&sup2;</span>
                     </div>
                 </div>
@@ -329,7 +329,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const spanBmiDelta = <?= json_encode($spanBmiDelta) ?>;
     const circ = <?= json_encode(round($ringCirc, 2)) ?>;
 
-    // Gentle ring entrance animation
+    // Gentle ring & BMI number entrance animation
     const arc = document.getElementById('bmi-ring-arc');
     if (arc) {
         const target = arc.getAttribute('data-target-offset');
@@ -339,6 +339,10 @@ document.addEventListener('DOMContentLoaded', () => {
                 arc.style.strokeDashoffset = target;
             }));
         }
+    }
+    const bmiNumEl = document.getElementById('bmi-ring-value');
+    if (bmiNumEl && window.BioPulse.animateNumber) {
+        window.BioPulse.animateNumber(bmiNumEl, Number(bmiNumEl.getAttribute('data-target')), 1, 700);
     }
 
     let mode = 'weight';

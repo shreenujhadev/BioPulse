@@ -2088,3 +2088,292 @@ html.dark-mode { color-scheme: dark; }
     .auth-card { padding: 20px 14px; }
     .panel { padding: 16px 13px; }
 }
+
+
+/* ============================================================================
+   Profile Avatar Dropdown, Settings Preference Cards & Fluid Animations
+   ============================================================================ */
+.sidebar-legal {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    font-size: 0.74rem;
+    color: var(--ink-faint);
+}
+.sidebar-legal a { color: var(--ink-faint); text-decoration: none; }
+.sidebar-legal a:hover { color: var(--accent); text-decoration: underline; }
+
+/* Circular Avatar */
+.bp-avatar {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    overflow: hidden;
+    background: var(--accent);
+    color: var(--accent-text);
+    font-weight: 650;
+    letter-spacing: -0.02em;
+    flex-shrink: 0;
+    user-select: none;
+}
+.bp-avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.bp-avatar-sm { width: 34px; height: 34px; font-size: 0.8rem; }
+.bp-avatar-lg { width: 46px; height: 46px; font-size: 1rem; }
+
+.account-menu-wrap { position: relative; }
+.avatar-trigger {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 2px;
+    border: 2px solid transparent;
+    border-radius: 50%;
+    background: transparent;
+    cursor: pointer;
+    transition: border-color 0.18s var(--ease), transform 0.14s var(--ease), box-shadow 0.18s var(--ease);
+}
+.avatar-trigger:hover {
+    border-color: var(--accent-soft);
+    box-shadow: 0 0 0 3px var(--accent-soft);
+}
+.avatar-trigger:active { transform: scale(0.94); }
+.avatar-trigger:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 3px var(--accent-ring);
+}
+
+/* Google/YouTube-style Account Dropdown */
+.account-dropdown {
+    position: absolute;
+    top: calc(100% + 10px);
+    right: 0;
+    width: 288px;
+    max-width: calc(100vw - 24px);
+    padding: 10px;
+    border-radius: 16px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    box-shadow: var(--shadow-lg);
+    transform-origin: top right;
+    opacity: 0;
+    transform: translateY(-6px) scale(0.96);
+    pointer-events: none;
+    visibility: hidden;
+    transition: opacity 0.18s var(--ease), transform 0.2s var(--ease), visibility 0.18s;
+    z-index: 60;
+}
+.account-dropdown.open {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    pointer-events: auto;
+    visibility: visible;
+}
+.account-dd-head {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px;
+}
+.account-dd-identity { min-width: 0; flex: 1; }
+.account-dd-name {
+    font-size: 0.94rem;
+    font-weight: 600;
+    color: var(--text);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.account-dd-email {
+    font-size: 0.78rem;
+    color: var(--text-muted);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    margin-top: 1px;
+}
+.account-dd-divider {
+    height: 1px;
+    background: var(--border);
+    margin: 6px 4px;
+}
+.account-dd-item {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    padding: 9.5px 12px;
+    border-radius: 10px;
+    font-size: 0.87rem;
+    font-weight: 500;
+    color: var(--text);
+    text-decoration: none !important;
+    transition: background 0.14s ease, color 0.14s ease, transform 0.12s var(--ease);
+}
+.account-dd-item:hover {
+    background: var(--surface-2);
+    color: var(--text);
+}
+.account-dd-item:active { transform: scale(0.985); }
+.account-dd-item svg { color: var(--text-muted); flex-shrink: 0; }
+.account-dd-signout:hover {
+    background: var(--danger-soft);
+    color: var(--danger);
+}
+.account-dd-signout:hover svg { color: var(--danger); }
+
+/* Settings Preference Cards (Appearance & Measurement Units) */
+.pref-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+}
+.pref-card {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 13px;
+    width: 100%;
+    padding: 14px;
+    border-radius: 12px;
+    border: 1.5px solid var(--border);
+    background: var(--surface-2);
+    color: var(--text);
+    font-family: inherit;
+    text-align: left;
+    cursor: pointer;
+    transition: border-color 0.18s var(--ease), background 0.18s var(--ease), transform 0.14s var(--ease), box-shadow 0.18s var(--ease);
+}
+.pref-card:hover {
+    border-color: var(--border-strong);
+    transform: translateY(-1px);
+}
+.pref-card:active { transform: scale(0.985); }
+.pref-card.selected {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+    box-shadow: 0 0 0 3px var(--accent-ring);
+}
+.pref-card-body { min-width: 0; flex: 1; }
+.pref-card-body strong { display: block; font-size: 0.9rem; font-weight: 600; color: var(--text); }
+.pref-card-body span { display: block; font-size: 0.76rem; color: var(--text-muted); margin-top: 2px; }
+.pref-check {
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    border: 1.5px solid var(--border-strong);
+    flex-shrink: 0;
+    position: relative;
+    transition: border-color 0.18s ease, background 0.18s ease;
+}
+.pref-card.selected .pref-check {
+    border-color: var(--accent);
+    background: var(--accent);
+}
+.pref-card.selected .pref-check::after {
+    content: "";
+    position: absolute;
+    left: 5px;
+    top: 2.5px;
+    width: 5px;
+    height: 8px;
+    border: solid var(--accent-text);
+    border-width: 0 2px 2px 0;
+    transform: rotate(45deg);
+}
+
+.theme-swatch {
+    width: 44px;
+    height: 36px;
+    border-radius: 8px;
+    position: relative;
+    overflow: hidden;
+    flex-shrink: 0;
+    border: 1px solid rgba(128, 128, 128, 0.25);
+}
+.swatch-dark { background: #101c19; }
+.swatch-dark .sw-bar { position: absolute; inset: 0 0 60% 0; background: #1b2b26; }
+.swatch-dark .sw-dot { position: absolute; right: 7px; bottom: 7px; width: 10px; height: 10px; border-radius: 50%; background: #a8cbb9; }
+.swatch-light { background: #f6f5ef; }
+.swatch-light .sw-bar { position: absolute; inset: 0 0 60% 0; background: #ecece3; }
+.swatch-light .sw-dot { position: absolute; right: 7px; bottom: 7px; width: 10px; height: 10px; border-radius: 50%; background: #173f39; }
+
+.unit-badge-preview {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 54px;
+    height: 36px;
+    padding: 0 8px;
+    border-radius: 8px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    font-size: 0.75rem;
+    font-weight: 650;
+    color: var(--accent);
+    flex-shrink: 0;
+}
+
+/* Smooth Theme Switch Transition (only applied during explicit toggle) */
+html.bp-theme-transition,
+html.bp-theme-transition *,
+html.bp-theme-transition *::before,
+html.bp-theme-transition *::after {
+    transition: background-color 0.28s var(--ease),
+                border-color 0.28s var(--ease),
+                color 0.24s var(--ease),
+                box-shadow 0.28s var(--ease) !important;
+}
+
+/* Staggered Dashboard Section Entrance */
+.fluid-dash .dash-welcome { animation: bp-enter 0.36s var(--ease) both; }
+.fluid-dash .dash-overview,
+.fluid-dash .dash-empty { animation: bp-enter 0.44s var(--ease) 0.06s both; }
+.fluid-dash .dash-section:nth-of-type(3) { animation: bp-enter 0.46s var(--ease) 0.12s both; }
+.fluid-dash .dash-section:nth-of-type(4) { animation: bp-enter 0.46s var(--ease) 0.18s both; }
+.fluid-dash .dash-shortcuts { animation: bp-enter 0.46s var(--ease) 0.22s both; }
+
+/* Scroll Reveal */
+.bp-reveal {
+    opacity: 0;
+    transform: translateY(14px);
+    transition: opacity 0.52s var(--ease), transform 0.52s var(--ease);
+}
+.bp-reveal.is-visible {
+    opacity: 1;
+    transform: translateY(0);
+}
+
+/* Toast Exit Animation */
+.toast.toast-out {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+    transition: opacity 0.2s ease, transform 0.2s ease;
+}
+
+/* Smooth Accordion Details */
+details.metric-info summary {
+    list-style: none;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+}
+details.metric-info summary::-webkit-details-marker { display: none; }
+details.metric-info summary::after {
+    content: "+";
+    font-size: 1rem;
+    font-weight: 500;
+    color: var(--text-muted);
+    transition: transform 0.2s var(--ease);
+}
+details.metric-info[open] summary::after { transform: rotate(45deg); }
+details.metric-info[open] p { animation: bp-enter 0.22s var(--ease) both; }
+
+@media (max-width: 600px) {
+    .pref-grid { grid-template-columns: 1fr; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .bp-reveal { opacity: 1 !important; transform: none !important; }
+    .account-dropdown { transition: none !important; }
+}

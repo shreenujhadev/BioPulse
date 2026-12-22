@@ -11,6 +11,7 @@ CREATE TABLE IF NOT EXISTS `users` (
   `sex` enum('male','female','other') DEFAULT NULL,
   `activity_level` enum('sedentary','light','moderate','active','very_active') NOT NULL DEFAULT 'moderate',
   `preferred_units` enum('metric','imperial') NOT NULL DEFAULT 'metric',
+  `preferred_theme` enum('dark','light') NOT NULL DEFAULT 'dark',
   `is_pregnant_or_postpartum` tinyint(1) NOT NULL DEFAULT 0,
   `medical_notes_flag` tinyint(1) NOT NULL DEFAULT 0,
   `onboarding_completed_at` datetime DEFAULT NULL,

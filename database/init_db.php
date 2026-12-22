@@ -88,6 +88,7 @@ function bp_index_exists(mysqli $conn, string $table, string $index): bool {
 
 $alterCols = [
     ['users', 'email_verified_at', "ALTER TABLE `users` ADD COLUMN `email_verified_at` datetime DEFAULT NULL AFTER `email`"],
+    ['users', 'preferred_theme', "ALTER TABLE `users` ADD COLUMN `preferred_theme` enum('dark','light') NOT NULL DEFAULT 'dark' AFTER `preferred_units`"],
     ['users', 'onboarding_completed_at', "ALTER TABLE `users` ADD COLUMN `onboarding_completed_at` datetime DEFAULT NULL AFTER `medical_notes_flag`"],
     ['users', 'terms_accepted_at', "ALTER TABLE `users` ADD COLUMN `terms_accepted_at` datetime DEFAULT NULL AFTER `onboarding_completed_at`"],
     ['users', 'last_login_at', "ALTER TABLE `users` ADD COLUMN `last_login_at` datetime DEFAULT NULL AFTER `terms_accepted_at`"],

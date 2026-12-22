@@ -15,7 +15,7 @@ $safety = bp_safety_profile(
     !empty($user['medical_notes_flag'])
 );
 
-bp_render_header('Health Calculators', 'calculators', ['units' => $units]);
+bp_render_header('Health Calculators', 'calculators', ['user' => $user, 'units' => $units]);
 ?>
 <div class="page-header">
     <div>
@@ -34,7 +34,7 @@ bp_render_header('Health Calculators', 'calculators', ['units' => $units]);
     <form id="bp-calc-form" class="panel" novalidate>
         <div class="panel-header">
             <h2 class="panel-title">Your Measurements</h2>
-            <span class="tiny muted" id="calc-unit-indicator"></span>
+            <a href="profile.php#measurements" class="tiny muted" id="calc-unit-indicator" title="Change measurement units in Settings"></a>
         </div>
 
         <div id="metric-inputs">

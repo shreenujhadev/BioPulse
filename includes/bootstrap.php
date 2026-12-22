@@ -165,6 +165,7 @@ function bp_current_user(mysqli $conn, int $userId): array {
         'sex' => null,
         'activity_level' => 'moderate',
         'preferred_units' => 'metric',
+        'preferred_theme' => 'dark',
         'is_pregnant_or_postpartum' => 0,
         'medical_notes_flag' => 0,
         'onboarding_completed_at' => null,

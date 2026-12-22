@@ -21,7 +21,20 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     } else {
         $formType = $_POST['form_type'] ?? 'profile';
 
-        if ($formType === 'password') {
+        if ($formType === 'preferences') {
+            $theme = in_array($_POST['preferred_theme'] ?? '', ['dark', 'light'], true) ? $_POST['preferred_theme'] : 'dark';
+            $units = in_array($_POST['preferred_units'] ?? '', ['metric', 'imperial'], true) ? $_POST['preferred_units'] : 'metric';
+            $st = @$conn->prepare("UPDATE users SET preferred_theme = ?, preferred_units = ? WHERE id = ?");
+            if ($st) {
+                $st->bind_param('ssi', $theme, $units, $userId);
+                $st->execute();
+                $st->close();
+            }
+            $_SESSION['preferred_theme'] = $theme;
+            $_SESSION['preferred_units'] = $units;
+            $user = bp_current_user($conn, $userId);
+            $msg = 'Appearance and measurement preferences saved.';
+        } elseif ($formType === 'password') {
             $current = (string)($_POST['current_password'] ?? '');
             $newPw   = (string)($_POST['new_password'] ?? '');
             $confirm = (string)($_POST['confirm_password'] ?? '');
@@ -97,7 +110,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 } else {
                     $conn->begin_transaction();
                     try {
-                        // Cascade deletes all user health_assessments, bmi_records, meal_plans, api_rate_limits, auth_tokens
                         $del = $conn->prepare("DELETE FROM users WHERE id = ?");
                         $del->bind_param('i', $userId);
                         $del->execute();
@@ -108,7 +120,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                             throw new RuntimeException('Account deletion failed.');
                         }
 
-                        // Anonymized audit & analytics record (no user_id, no PII)
                         bp_audit_log($conn, null, 'account_deleted');
                         bp_track_event($conn, 'account_deleted');
                         $conn->commit();
@@ -134,7 +145,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $age      = ($ageRaw === '') ? null : (int)$ageRaw;
             $sex      = in_array($_POST['sex'] ?? '', ['male', 'female', 'other'], true) ? $_POST['sex'] : null;
             $activity = array_key_exists($_POST['activity_level'] ?? '', BP_ACTIVITY_MULTIPLIERS) ? $_POST['activity_level'] : 'moderate';
-            $units    = in_array($_POST['preferred_units'] ?? '', ['metric', 'imperial'], true) ? $_POST['preferred_units'] : 'metric';
             $isPreg   = !empty($_POST['is_pregnant_or_postpartum']) ? 1 : 0;
             $medFlag  = !empty($_POST['medical_notes_flag']) ? 1 : 0;
 
@@ -155,18 +165,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
                 if ($emailChanged && bp_user_exists_in_db($conn, $userId)) {
                     $st = @$conn->prepare(
-                        "UPDATE users SET full_name=?, email=?, email_verified_at=NULL, age=?, sex=?, activity_level=?, preferred_units=?, is_pregnant_or_postpartum=?, medical_notes_flag=? WHERE id=?"
+                        "UPDATE users SET full_name=?, email=?, email_verified_at=NULL, age=?, sex=?, activity_level=?, is_pregnant_or_postpartum=?, medical_notes_flag=? WHERE id=?"
                     );
                 } else {
                     $st = @$conn->prepare(
-                        "UPDATE users SET full_name=?, email=?, age=?, sex=?, activity_level=?, preferred_units=?, is_pregnant_or_postpartum=?, medical_notes_flag=? WHERE id=?"
+                        "UPDATE users SET full_name=?, email=?, age=?, sex=?, activity_level=?, is_pregnant_or_postpartum=?, medical_notes_flag=? WHERE id=?"
                     );
                 }
                 if ($st) {
-                    $st->bind_param('ssisssiii', $nameVal, $emailVal, $age, $sex, $activity, $units, $isPreg, $medFlag, $userId);
+                    $st->bind_param('ssisssii', $nameVal, $emailVal, $age, $sex, $activity, $isPreg, $medFlag, $userId);
                     if ($st->execute()) {
-                        $_SESSION['preferred_units'] = $units;
-                        $msg = 'Profile and preferences saved.';
+                        $msg = 'Profile details saved.';
                         if ($emailChanged && $emailVal !== null) {
                             $token = bp_create_auth_token($conn, $userId, 'email_verify', 1440);
                             if ($token !== null) {
@@ -193,18 +202,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     }
                     $st->close();
                 } else {
-                    $msg = 'Please run database migration to enable extended profile settings.';
+                    $msg = 'Could not update profile settings.';
                     $msgType = 'error';
                 }
                 $user = bp_current_user($conn, $userId);
             } else {
-                // Preserve valid user inputs on validation error
                 $user['full_name'] = $fullName;
                 $user['email'] = $email;
                 $user['age'] = $ageRaw;
                 $user['sex'] = $sex;
                 $user['activity_level'] = $activity;
-                $user['preferred_units'] = $units;
                 $user['is_pregnant_or_postpartum'] = $isPreg;
                 $user['medical_notes_flag'] = $medFlag;
                 $msg = 'Please fix the highlighted fields below.';
@@ -214,12 +221,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
-bp_render_header('Profile & Settings', 'profile', ['units' => $user['preferred_units'] ?? 'metric']);
+$curTheme = in_array($user['preferred_theme'] ?? '', ['dark', 'light'], true) ? $user['preferred_theme'] : 'dark';
+$curUnits = in_array($user['preferred_units'] ?? '', ['metric', 'imperial'], true) ? $user['preferred_units'] : 'metric';
+
+bp_render_header('Settings', 'profile', [
+    'user' => $user,
+    'units' => $curUnits,
+    'theme' => $curTheme,
+]);
 ?>
 <div class="page-header">
     <div>
         <h1>Profile &amp; Settings</h1>
-        <p>Manage your personal details, email verification, password, units, safety context, and account deletion.</p>
+        <p>Manage your personal details, appearance, measurement units, password, and account controls.</p>
     </div>
 </div>
 
@@ -227,86 +241,145 @@ bp_render_header('Profile & Settings', 'profile', ['units' => $user['preferred_u
 <div class="alert alert-<?= bp_e($msgType) ?>" role="<?= $msgType === 'error' ? 'alert' : 'status' ?>"><?= bp_e($msg) ?></div>
 <?php endif; ?>
 
-<div class="grid-asymmetric">
-    <form method="POST" action="profile.php" class="panel" data-loading-form novalidate>
-        <input type="hidden" name="csrf_token" value="<?= bp_e(bp_csrf_token()) ?>">
-        <input type="hidden" name="form_type" value="profile">
-        <h2 class="panel-title mb-2">Personal Information</h2>
-        <div class="form-row">
-            <div class="form-group">
-                <label class="form-label" for="p-user">Username</label>
-                <input type="text" id="p-user" value="<?= bp_e($user['username']) ?>" disabled>
+<div class="grid-asymmetric" id="settings">
+    <div class="stack">
+        <!-- Appearance Section -->
+        <section class="panel" id="appearance">
+            <div class="panel-header">
+                <div>
+                    <h2 class="panel-title">Appearance</h2>
+                    <p class="panel-sub mb-0">Choose your preferred colour theme. Saved to your account across sessions.</p>
+                </div>
+            </div>
+            <div class="pref-grid" role="radiogroup" aria-label="Theme preference">
+                <button type="button" class="pref-card <?= $curTheme === 'dark' ? 'selected' : '' ?>" data-pref-theme="dark" role="radio" aria-checked="<?= $curTheme === 'dark' ? 'true' : 'false' ?>">
+                    <span class="theme-swatch swatch-dark" aria-hidden="true">
+                        <span class="sw-bar"></span>
+                        <span class="sw-dot"></span>
+                    </span>
+                    <span class="pref-card-body">
+                        <strong>Dark Mode</strong>
+                        <span>Default calm forest palette</span>
+                    </span>
+                    <span class="pref-check" aria-hidden="true"></span>
+                </button>
+                <button type="button" class="pref-card <?= $curTheme === 'light' ? 'selected' : '' ?>" data-pref-theme="light" role="radio" aria-checked="<?= $curTheme === 'light' ? 'true' : 'false' ?>">
+                    <span class="theme-swatch swatch-light" aria-hidden="true">
+                        <span class="sw-bar"></span>
+                        <span class="sw-dot"></span>
+                    </span>
+                    <span class="pref-card-body">
+                        <strong>Light Mode</strong>
+                        <span>Warm ivory daylight palette</span>
+                    </span>
+                    <span class="pref-check" aria-hidden="true"></span>
+                </button>
+            </div>
+        </section>
+
+        <!-- Measurement Preferences Section -->
+        <section class="panel" id="measurements">
+            <div class="panel-header">
+                <div>
+                    <h2 class="panel-title">Measurement Preferences</h2>
+                    <p class="panel-sub mb-0">Applies consistently across calculators, dashboard, history, and PDF reports. Stored historical records are never altered.</p>
+                </div>
+            </div>
+            <div class="pref-grid" role="radiogroup" aria-label="Measurement unit preference">
+                <button type="button" class="pref-card <?= $curUnits === 'metric' ? 'selected' : '' ?>" data-pref-units="metric" role="radio" aria-checked="<?= $curUnits === 'metric' ? 'true' : 'false' ?>">
+                    <span class="unit-badge-preview" aria-hidden="true">kg / cm</span>
+                    <span class="pref-card-body">
+                        <strong>Metric System</strong>
+                        <span>Kilograms (kg) &amp; centimeters (cm)</span>
+                    </span>
+                    <span class="pref-check" aria-hidden="true"></span>
+                </button>
+                <button type="button" class="pref-card <?= $curUnits === 'imperial' ? 'selected' : '' ?>" data-pref-units="imperial" role="radio" aria-checked="<?= $curUnits === 'imperial' ? 'true' : 'false' ?>">
+                    <span class="unit-badge-preview" aria-hidden="true">lb / ft</span>
+                    <span class="pref-card-body">
+                        <strong>Imperial System</strong>
+                        <span>Pounds (lb) &amp; feet / inches (ft/in)</span>
+                    </span>
+                    <span class="pref-check" aria-hidden="true"></span>
+                </button>
+            </div>
+        </section>
+
+        <!-- Personal Profile Section -->
+        <form method="POST" action="profile.php#profile" class="panel" id="profile" data-loading-form novalidate>
+            <input type="hidden" name="csrf_token" value="<?= bp_e(bp_csrf_token()) ?>">
+            <input type="hidden" name="form_type" value="profile">
+            <h2 class="panel-title mb-2">Personal Information</h2>
+            <div class="form-row">
+                <div class="form-group">
+                    <label class="form-label" for="p-user">Username</label>
+                    <input type="text" id="p-user" value="<?= bp_e($user['username']) ?>" disabled>
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="p-name">Full Name</label>
+                    <input type="text" id="p-name" name="full_name" value="<?= bp_e($user['full_name'] ?? '') ?>" maxlength="100" class="<?= isset($fieldErrors['full_name']) ? 'input-error' : '' ?>">
+                    <?php if (isset($fieldErrors['full_name'])): ?><div class="field-error"><?= bp_e($fieldErrors['full_name']) ?></div><?php endif; ?>
+                </div>
             </div>
             <div class="form-group">
-                <label class="form-label" for="p-name">Full Name</label>
-                <input type="text" id="p-name" name="full_name" value="<?= bp_e($user['full_name'] ?? '') ?>" maxlength="100" class="<?= isset($fieldErrors['full_name']) ? 'input-error' : '' ?>">
-                <?php if (isset($fieldErrors['full_name'])): ?><div class="field-error"><?= bp_e($fieldErrors['full_name']) ?></div><?php endif; ?>
-            </div>
-        </div>
-        <div class="form-group">
-            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
-                <label class="form-label mb-0" for="p-email">Email Address</label>
-                <?php if (!empty($user['email'])): ?>
-                    <?php if (!empty($user['email_verified_at'])): ?>
-                        <span class="badge badge-normal">Verified</span>
-                    <?php else: ?>
-                        <a href="verify-email.php?pending=1" class="badge badge-over">Unverified — Verify</a>
+                <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:5px;">
+                    <label class="form-label mb-0" for="p-email">Email Address</label>
+                    <?php if (!empty($user['email'])): ?>
+                        <?php if (!empty($user['email_verified_at'])): ?>
+                            <span class="badge badge-normal">Verified</span>
+                        <?php else: ?>
+                            <a href="verify-email.php?pending=1" class="badge badge-over">Unverified — Verify</a>
+                        <?php endif; ?>
                     <?php endif; ?>
-                <?php endif; ?>
+                </div>
+                <input type="email" id="p-email" name="email" value="<?= bp_e($user['email'] ?? '') ?>" maxlength="160" class="<?= isset($fieldErrors['email']) ? 'input-error' : '' ?>">
+                <?php if (isset($fieldErrors['email'])): ?><div class="field-error"><?= bp_e($fieldErrors['email']) ?></div><?php endif; ?>
             </div>
-            <input type="email" id="p-email" name="email" value="<?= bp_e($user['email'] ?? '') ?>" maxlength="160" class="<?= isset($fieldErrors['email']) ? 'input-error' : '' ?>">
-            <?php if (isset($fieldErrors['email'])): ?><div class="field-error"><?= bp_e($fieldErrors['email']) ?></div><?php endif; ?>
-        </div>
-        <div class="form-row-3">
-            <div class="form-group">
-                <label class="form-label" for="p-age">Age (years)</label>
-                <input type="number" id="p-age" name="age" min="5" max="110" value="<?= bp_e($user['age'] ?? '') ?>" class="<?= isset($fieldErrors['age']) ? 'input-error' : '' ?>">
-                <?php if (isset($fieldErrors['age'])): ?><div class="field-error"><?= bp_e($fieldErrors['age']) ?></div><?php endif; ?>
+            <div class="form-row">
+                <div class="form-group">
+                    <label class="form-label" for="p-age">Age (years)</label>
+                    <input type="number" id="p-age" name="age" min="5" max="110" value="<?= bp_e($user['age'] ?? '') ?>" class="<?= isset($fieldErrors['age']) ? 'input-error' : '' ?>">
+                    <?php if (isset($fieldErrors['age'])): ?><div class="field-error"><?= bp_e($fieldErrors['age']) ?></div><?php endif; ?>
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="p-sex">Sex (for BMR / WHR)</label>
+                    <select id="p-sex" name="sex">
+                        <option value="">Not specified</option>
+                        <option value="male" <?= ($user['sex'] ?? '') === 'male' ? 'selected' : '' ?>>Male</option>
+                        <option value="female" <?= ($user['sex'] ?? '') === 'female' ? 'selected' : '' ?>>Female</option>
+                        <option value="other" <?= ($user['sex'] ?? '') === 'other' ? 'selected' : '' ?>>Other / Prefer not to say</option>
+                    </select>
+                </div>
             </div>
             <div class="form-group">
-                <label class="form-label" for="p-sex">Sex (for BMR/WHR)</label>
-                <select id="p-sex" name="sex">
-                    <option value="">Not specified</option>
-                    <option value="male" <?= ($user['sex'] ?? '') === 'male' ? 'selected' : '' ?>>Male</option>
-                    <option value="female" <?= ($user['sex'] ?? '') === 'female' ? 'selected' : '' ?>>Female</option>
-                    <option value="other" <?= ($user['sex'] ?? '') === 'other' ? 'selected' : '' ?>>Other / Prefer not to say</option>
+                <label class="form-label" for="p-activity">Default Activity Level</label>
+                <select id="p-activity" name="activity_level">
+                    <?php foreach (BP_ACTIVITY_MULTIPLIERS as $k => $info): ?>
+                    <option value="<?= bp_e($k) ?>" <?= ($user['activity_level'] ?? 'moderate') === $k ? 'selected' : '' ?>><?= bp_e($info['label']) ?></option>
+                    <?php endforeach; ?>
                 </select>
             </div>
-            <div class="form-group">
-                <label class="form-label" for="p-units">Preferred Units</label>
-                <select id="p-units" name="preferred_units">
-                    <option value="metric" <?= ($user['preferred_units'] ?? 'metric') === 'metric' ? 'selected' : '' ?>>Metric (kg, cm)</option>
-                    <option value="imperial" <?= ($user['preferred_units'] ?? '') === 'imperial' ? 'selected' : '' ?>>Imperial (lbs, ft/in)</option>
-                </select>
+
+            <h3 class="panel-title mt-3 mb-1">Safety Context</h3>
+            <p class="tiny muted mb-1">Prevents inappropriate calorie-deficit suggestions in the AI Meal Planner.</p>
+            <div class="stack" style="gap:8px;">
+                <label class="checkbox-row">
+                    <input type="checkbox" name="is_pregnant_or_postpartum" value="1" <?= !empty($user['is_pregnant_or_postpartum']) ? 'checked' : '' ?>>
+                    <span>I am currently pregnant or postpartum.</span>
+                </label>
+                <label class="checkbox-row">
+                    <input type="checkbox" name="medical_notes_flag" value="1" <?= !empty($user['medical_notes_flag']) ? 'checked' : '' ?>>
+                    <span>I have a medical condition or dietary restriction requiring professional guidance.</span>
+                </label>
             </div>
-        </div>
-        <div class="form-group">
-            <label class="form-label" for="p-activity">Default Activity Level</label>
-            <select id="p-activity" name="activity_level">
-                <?php foreach (BP_ACTIVITY_MULTIPLIERS as $k => $info): ?>
-                <option value="<?= bp_e($k) ?>" <?= ($user['activity_level'] ?? 'moderate') === $k ? 'selected' : '' ?>><?= bp_e($info['label']) ?></option>
-                <?php endforeach; ?>
-            </select>
-        </div>
 
-        <h3 class="panel-title mt-3 mb-1">Safety Context</h3>
-        <p class="tiny muted mb-1">Prevents inappropriate calorie-deficit suggestions in the AI Meal Planner.</p>
-        <div class="stack" style="gap:8px;">
-            <label class="checkbox-row">
-                <input type="checkbox" name="is_pregnant_or_postpartum" value="1" <?= !empty($user['is_pregnant_or_postpartum']) ? 'checked' : '' ?>>
-                <span>I am currently pregnant or postpartum.</span>
-            </label>
-            <label class="checkbox-row">
-                <input type="checkbox" name="medical_notes_flag" value="1" <?= !empty($user['medical_notes_flag']) ? 'checked' : '' ?>>
-                <span>I have a medical condition or dietary restriction requiring professional guidance.</span>
-            </label>
-        </div>
-
-        <button type="submit" class="btn btn-primary mt-3" data-loading-text="Saving...">Save Profile &amp; Settings</button>
-    </form>
+            <button type="submit" class="btn btn-primary mt-3" data-loading-text="Saving...">Save Profile</button>
+        </form>
+    </div>
 
     <div class="stack">
-        <form method="POST" action="profile.php" class="panel" data-loading-form novalidate>
+        <!-- Password Section -->
+        <form method="POST" action="profile.php#security" class="panel" id="security" data-loading-form novalidate>
             <input type="hidden" name="csrf_token" value="<?= bp_e(bp_csrf_token()) ?>">
             <input type="hidden" name="form_type" value="password">
             <h2 class="panel-title mb-2">Change Password</h2>
@@ -328,17 +401,17 @@ bp_render_header('Profile & Settings', 'profile', ['units' => $user['preferred_u
             <button type="submit" class="btn btn-secondary btn-block" data-loading-text="Updating...">Update Password</button>
         </form>
 
+        <!-- Account Exports & Danger Zone -->
         <div class="panel">
-            <h2 class="panel-title mb-1">Appearance &amp; Quick Links</h2>
-            <p class="small muted mb-2">Switch between light and dark themes or export your PDF report before making account changes.</p>
+            <h2 class="panel-title mb-1">Data Export &amp; Session</h2>
+            <p class="small muted mb-2">Download your health summary as a formatted PDF or sign out securely.</p>
             <div style="display:flex; gap:10px; flex-wrap:wrap;">
-                <button type="button" class="btn btn-secondary btn-sm theme-toggle-btn theme-toggle-pill"><?= bp_theme_icons_svg() ?><span class="theme-label">Dark mode</span></button>
-                <a href="reports.php" class="btn btn-ghost btn-sm">My PDF Report</a>
+                <a href="reports.php" class="btn btn-secondary btn-sm">My PDF Report</a>
                 <a href="logout.php" class="btn btn-ghost btn-sm">Sign Out</a>
             </div>
         </div>
 
-        <form method="POST" action="profile.php" class="panel danger-panel" id="delete-account-form" data-loading-form novalidate>
+        <form method="POST" action="profile.php#danger" class="panel danger-panel" id="delete-account-form" data-loading-form novalidate>
             <input type="hidden" name="csrf_token" value="<?= bp_e(bp_csrf_token()) ?>">
             <input type="hidden" name="form_type" value="delete_account">
             <h2 class="panel-title" style="color:var(--danger);">Delete Account</h2>
@@ -363,11 +436,51 @@ bp_render_header('Profile & Settings', 'profile', ['units' => $user['preferred_u
     </div>
 </div>
 <script>
-document.getElementById('delete-account-form')?.addEventListener('submit', (e) => {
-    if (!confirm('Are you completely sure? Your BioPulse account and all saved health records will be permanently deleted.')) {
-        e.preventDefault();
-        e.stopImmediatePropagation();
-    }
+document.addEventListener('DOMContentLoaded', () => {
+    const themeCards = document.querySelectorAll('[data-pref-theme]');
+    themeCards.forEach(card => {
+        card.addEventListener('click', async () => {
+            const theme = card.getAttribute('data-pref-theme');
+            window.BioPulse.setTheme(theme, true);
+            themeCards.forEach(c => {
+                const active = c === card;
+                c.classList.toggle('selected', active);
+                c.setAttribute('aria-checked', active ? 'true' : 'false');
+            });
+            const res = await window.BioPulse.postJson('api/preferences.php', { preferred_theme: theme });
+            if (res.status === 'success') {
+                window.BioPulse.toast(`Switched to ${theme === 'dark' ? 'Dark' : 'Light'} Mode.`, 'success');
+            } else {
+                window.BioPulse.toast(res.message || 'Could not save theme preference.', 'error');
+            }
+        });
+    });
+
+    const unitCards = document.querySelectorAll('[data-pref-units]');
+    unitCards.forEach(card => {
+        card.addEventListener('click', async () => {
+            const units = card.getAttribute('data-pref-units');
+            window.BioPulse.setUnits(units);
+            unitCards.forEach(c => {
+                const active = c === card;
+                c.classList.toggle('selected', active);
+                c.setAttribute('aria-checked', active ? 'true' : 'false');
+            });
+            const res = await window.BioPulse.postJson('api/preferences.php', { preferred_units: units });
+            if (res.status === 'success') {
+                window.BioPulse.toast(`Measurement units set to ${units === 'imperial' ? 'Imperial (lb / ft-in)' : 'Metric (kg / cm)'}.`, 'success');
+            } else {
+                window.BioPulse.toast(res.message || 'Could not save unit preference.', 'error');
+            }
+        });
+    });
+
+    document.getElementById('delete-account-form')?.addEventListener('submit', (e) => {
+        if (!confirm('Are you completely sure? Your BioPulse account and all saved health records will be permanently deleted.')) {
+            e.preventDefault();
+            e.stopImmediatePropagation();
+        }
+    });
 });
 </script>
 <?php bp_render_footer(); ?>

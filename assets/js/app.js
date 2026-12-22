@@ -1,37 +1,47 @@
-// assets/js/app.js — Shared BioPulse UI helpers: theme, units, sidebar, CSRF fetch, toasts
+// assets/js/app.js — Shared BioPulse UI helpers: theme, units, avatar menu, sidebar, CSRF fetch, toasts & fluid animations
 
 window.BioPulse = (function () {
     const csrfMeta = document.querySelector('meta[name="csrf-token"]');
     const csrfToken = csrfMeta ? csrfMeta.getAttribute('content') : '';
+    const prefersReducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-    // --- Theme Toggle ---
-    function applyTheme(theme) {
-        const isDark = theme !== 'light';
-        document.documentElement.classList.toggle('dark-mode', isDark);
-        document.body.classList.toggle('dark-mode', isDark);
-        const themeMeta = document.getElementById('bp-theme-color');
-        if (themeMeta) themeMeta.setAttribute('content', isDark ? '#101C19' : '#F6F5EF');
-        document.querySelectorAll('.theme-toggle-btn').forEach(btn => {
-            btn.title = isDark ? 'Switch to light mode' : 'Switch to dark mode';
-            btn.setAttribute('aria-pressed', isDark ? 'true' : 'false');
-            const label = btn.querySelector('.theme-label');
-            if (label) label.textContent = isDark ? 'Light mode' : 'Dark mode';
-        });
+    // --- Theme Management (default: dark; persisted per user in DB + localStorage) ---
+    function getTheme() {
+        return document.documentElement.classList.contains('dark-mode') ? 'dark' : 'light';
     }
 
-    const storedTheme = localStorage.getItem('bp_theme') || localStorage.getItem('theme');
-    const savedTheme = storedTheme === 'light' ? 'light' : 'dark';
-    applyTheme(savedTheme);
+    function setTheme(theme, animate = false) {
+        const next = theme === 'light' ? 'light' : 'dark';
+        const isDark = next === 'dark';
 
-    document.querySelectorAll('.theme-toggle-btn').forEach(btn => {
-        btn.addEventListener('click', () => {
-            const next = document.documentElement.classList.contains('dark-mode') ? 'light' : 'dark';
+        if (animate && !prefersReducedMotion) {
+            document.documentElement.classList.add('bp-theme-transition');
+            setTimeout(() => document.documentElement.classList.remove('bp-theme-transition'), 320);
+        }
+
+        document.documentElement.classList.toggle('dark-mode', isDark);
+        document.body.classList.toggle('dark-mode', isDark);
+        document.documentElement.setAttribute('data-theme', next);
+        try {
             localStorage.setItem('bp_theme', next);
             localStorage.setItem('theme', next);
-            applyTheme(next);
-            window.dispatchEvent(new CustomEvent('biopulse:theme', { detail: { theme: next } }));
-        });
-    });
+        } catch (e) {}
+
+        const themeMeta = document.getElementById('bp-theme-color');
+        if (themeMeta) themeMeta.setAttribute('content', isDark ? '#101C19' : '#F6F5EF');
+
+        window.dispatchEvent(new CustomEvent('biopulse:theme', { detail: { theme: next } }));
+    }
+
+    // Apply initial state without transition flash
+    const isAuthedPage = document.documentElement.getAttribute('data-auth') === '1';
+    if (isAuthedPage) {
+        const srvTheme = document.documentElement.getAttribute('data-theme');
+        setTheme(srvTheme === 'light' ? 'light' : 'dark', false);
+    } else {
+        const storedTheme = localStorage.getItem('bp_theme') || localStorage.getItem('theme');
+        setTheme(storedTheme === 'light' ? 'light' : 'dark', false);
+    }
 
     // --- Sidebar Mobile Drawer ---
     const sidebar = document.getElementById('bp-sidebar');
@@ -46,23 +56,51 @@ window.BioPulse = (function () {
     if (openBtn) openBtn.addEventListener('click', () => setSidebar(true));
     if (closeBtn) closeBtn.addEventListener('click', () => setSidebar(false));
     if (backdrop) backdrop.addEventListener('click', () => setSidebar(false));
+
+    // --- Account Avatar Dropdown ---
+    const accWrap = document.getElementById('bp-account-wrap');
+    const accBtn = document.getElementById('bp-account-btn');
+    const accMenu = document.getElementById('bp-account-menu');
+    function setAccountMenu(open) {
+        if (!accBtn || !accMenu) return;
+        accMenu.classList.toggle('open', open);
+        accBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+        accMenu.setAttribute('aria-hidden', open ? 'false' : 'true');
+    }
+    if (accBtn && accMenu) {
+        accBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            setAccountMenu(!accMenu.classList.contains('open'));
+        });
+        document.addEventListener('click', (e) => {
+            if (accWrap && !accWrap.contains(e.target)) {
+                setAccountMenu(false);
+            }
+        });
+        accMenu.querySelectorAll('a').forEach(link => {
+            link.addEventListener('click', () => setAccountMenu(false));
+        });
+    }
+
     document.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape' && sidebar && sidebar.classList.contains('open')) {
-            setSidebar(false);
+        if (e.key === 'Escape') {
+            if (sidebar && sidebar.classList.contains('open')) setSidebar(false);
+            if (accMenu && accMenu.classList.contains('open')) setAccountMenu(false);
         }
     });
 
     // --- Unit Conversion (Metric kg/cm <-> Imperial lb/ft-in) ---
     function getUnits() {
-        return localStorage.getItem('bp_units') || document.documentElement.getAttribute('data-units') || 'metric';
+        if (isAuthedPage) {
+            return document.documentElement.getAttribute('data-units') === 'imperial' ? 'imperial' : 'metric';
+        }
+        const stored = localStorage.getItem('bp_units');
+        return stored === 'imperial' ? 'imperial' : (document.documentElement.getAttribute('data-units') === 'imperial' ? 'imperial' : 'metric');
     }
     function setUnits(units) {
         const u = units === 'imperial' ? 'imperial' : 'metric';
-        localStorage.setItem('bp_units', u);
+        try { localStorage.setItem('bp_units', u); } catch (e) {}
         document.documentElement.setAttribute('data-units', u);
-        document.querySelectorAll('.unit-btn').forEach(b => {
-            b.classList.toggle('active', b.getAttribute('data-unit-set') === u);
-        });
         updateUnitElements(u);
         window.dispatchEvent(new CustomEvent('biopulse:units', { detail: { units: u } }));
     }
@@ -102,10 +140,46 @@ window.BioPulse = (function () {
             el.textContent = `${formatWeight(el.getAttribute('data-range-min-kg'), u)} – ${formatWeight(el.getAttribute('data-range-max-kg'), u)}`;
         });
     }
-    document.querySelectorAll('.unit-btn').forEach(b => {
-        b.addEventListener('click', () => setUnits(b.getAttribute('data-unit-set')));
-    });
-    setUnits(getUnits());
+    updateUnitElements(getUnits());
+
+    // --- Smooth Numeric Count-Up (Apple-style ease-out, respects reduced motion) ---
+    function animateNumber(el, target, decimals = 1, duration = 650) {
+        if (!el || Number.isNaN(Number(target))) return;
+        const end = Number(target);
+        if (prefersReducedMotion || duration <= 0) {
+            el.textContent = end.toFixed(decimals);
+            return;
+        }
+        const startVal = Math.max(0, end * 0.65);
+        const startTime = performance.now();
+        function frame(now) {
+            const t = Math.min(1, (now - startTime) / duration);
+            const eased = 1 - Math.pow(1 - t, 3);
+            el.textContent = (startVal + (end - startVal) * eased).toFixed(decimals);
+            if (t < 1) requestAnimationFrame(frame);
+        }
+        requestAnimationFrame(frame);
+    }
+
+    // --- Subtle Scroll Reveal (IntersectionObserver, zero parallax) ---
+    if (!prefersReducedMotion && 'IntersectionObserver' in window) {
+        const revealEls = document.querySelectorAll('.dash-section, .feature-card, .trust-strip');
+        revealEls.forEach(el => {
+            const rect = el.getBoundingClientRect();
+            if (rect.top > window.innerHeight * 0.96) {
+                el.classList.add('bp-reveal');
+            }
+        });
+        const io = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    entry.target.classList.add('is-visible');
+                    io.unobserve(entry.target);
+                }
+            });
+        }, { threshold: 0.08, rootMargin: '0px 0px -24px 0px' });
+        document.querySelectorAll('.bp-reveal').forEach(el => io.observe(el));
+    }
 
     // --- Toast Notifications ---
     function toast(message, type = 'info') {
@@ -115,7 +189,10 @@ window.BioPulse = (function () {
         el.className = `toast ${type}`;
         el.textContent = message;
         box.appendChild(el);
-        setTimeout(() => { el.remove(); }, 3800);
+        setTimeout(() => {
+            el.classList.add('toast-out');
+            setTimeout(() => el.remove(), 220);
+        }, 3600);
     }
 
     // --- CSRF-aware JSON fetch ---
@@ -178,7 +255,7 @@ window.BioPulse = (function () {
         });
     });
 
-    // --- Privacy-Safe Client JS Error Reporting (no PHI, tokens, or query strings) ---
+    // --- Privacy-Safe Client JS Error Reporting ---
     let errCount = 0;
     function reportClientError(message) {
         if (errCount >= 3) return;
@@ -200,7 +277,7 @@ window.BioPulse = (function () {
         reportClientError(msg);
     });
 
-    // --- Optional Privacy-Friendly Analytics Consent (Plausible / Umami) ---
+    // --- Optional Privacy-Friendly Analytics Consent ---
     function loadExternalAnalytics(cfg) {
         if (!cfg || !cfg.script_url || document.getElementById('bp-ext-analytics')) return;
         const s = document.createElement('script');
@@ -278,12 +355,15 @@ window.BioPulse = (function () {
 
     return {
         csrfToken,
+        getTheme,
+        setTheme,
         getUnits,
         setUnits,
         formatWeight,
         formatHeight,
         formatLength,
         updateUnitElements,
+        animateNumber,
         chartOptions,
         toast,
         postJson,

@@ -122,6 +122,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         $_SESSION['user_id'] = $newUserId;
                         $_SESSION['username'] = $username;
                         $_SESSION['preferred_units'] = 'metric';
+                        $_SESSION['preferred_theme'] = 'dark';
                         $_SESSION['bp_last_activity'] = time();
                         header('Location: verify-email.php?pending=1');
                         exit;
@@ -189,6 +190,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         $_SESSION['bp_last_activity'] = time();
                         $profile = bp_current_user($conn, $uid);
                         $_SESSION['preferred_units'] = $profile['preferred_units'] ?? 'metric';
+                        $_SESSION['preferred_theme'] = in_array($profile['preferred_theme'] ?? '', ['dark', 'light'], true)
+                            ? $profile['preferred_theme'] : 'dark';
 
                         bp_audit_log($conn, $uid, 'user_logged_in');
                         bp_track_event($conn, 'user_logged_in');

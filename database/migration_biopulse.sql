@@ -173,3 +173,6 @@ CREATE TABLE IF NOT EXISTS `security_audit_logs` (
   KEY `idx_sal_user_time` (`user_id`, `created_at`),
   KEY `idx_sal_event_time` (`event_type`, `created_at`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+ALTER TABLE `users`
+  ADD COLUMN IF NOT EXISTS `preferred_theme` enum('dark','light') NOT NULL DEFAULT 'dark' AFTER `preferred_units`;
