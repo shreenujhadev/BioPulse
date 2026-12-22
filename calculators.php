@@ -129,7 +129,7 @@ bp_render_header('Health Calculators', 'calculators', ['units' => $units]);
             <div class="grid-2 mb-2" style="gap:10px;">
                 <div class="meal-item">
                     <div class="meal-slot">1. BMI Score</div>
-                    <div class="stat-value" style="font-size:1.8rem;" id="res-bmi">--</div>
+                    <div class="stat-value tabular" style="font-size:1.85rem;" id="res-bmi">--</div>
                 </div>
                 <div class="meal-item">
                     <div class="meal-slot">5. Healthy Weight Reference</div>

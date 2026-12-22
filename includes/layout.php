@@ -1,13 +1,62 @@
 <?php
-// includes/layout.php — Final BioPulse navigation shell (strict approved modules only)
+// includes/layout.php — Unified BioPulse design-system shell (public & authenticated)
 
 require_once __DIR__ . '/bootstrap.php';
 
 function bp_logo_svg(): string {
     return '<svg class="bp-logo-mark" width="28" height="28" viewBox="0 0 32 32" fill="none" aria-hidden="true">'
         . '<rect width="32" height="32" rx="9" fill="currentColor" fill-opacity="0.12"/>'
-        . '<path d="M5 17h5l3-7 4 12 3-5h7" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>'
+        . '<path d="M5 17h5l3-7 4 12 3-5h7" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>'
         . '</svg>';
+}
+
+function bp_theme_icons_svg(): string {
+    $moon = '<svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
+        . '<path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/></svg>';
+    $sun = '<svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
+        . '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>';
+    return $moon . $sun;
+}
+
+function bp_render_public_start(string $title, string $actionsHtml = '', string $assetPrefix = ''): void {
+    ?>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title><?= bp_e($title) ?> — BioPulse</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="<?= bp_e($assetPrefix) ?>assets/css/style.css">
+    <script>
+      (function(){
+        if (localStorage.getItem('bp_theme') === 'dark' || localStorage.getItem('theme') === 'dark') {
+          document.documentElement.classList.add('dark-mode');
+        }
+      })();
+    </script>
+</head>
+<body>
+    <header class="public-header">
+        <nav class="public-nav" aria-label="Primary">
+            <a href="<?= bp_e($assetPrefix) ?>index.php" class="brand"><?= bp_logo_svg() ?><span>BioPulse</span></a>
+            <div class="public-nav-actions">
+                <button type="button" class="icon-btn theme-toggle-btn" aria-label="Toggle color theme" title="Toggle light/dark mode"><?= bp_theme_icons_svg() ?></button>
+                <?= $actionsHtml ?>
+            </div>
+        </nav>
+    </header>
+    <?php
+}
+
+function bp_render_public_end(string $assetPrefix = ''): void {
+    ?>
+    <script src="<?= bp_e($assetPrefix) ?>assets/js/app.js"></script>
+</body>
+</html>
+    <?php
 }
 
 function bp_render_header(string $title, string $active = 'dashboard', array $options = []): void {
@@ -15,13 +64,19 @@ function bp_render_header(string $title, string $active = 'dashboard', array $op
     $userUnits = $options['units'] ?? ($_SESSION['preferred_units'] ?? 'metric');
     $username = $_SESSION['username'] ?? '';
     $loadChartJs = !empty($options['charts']);
-    $navItems = [
-        'dashboard'   => ['Dashboard', 'dashboard.php', 'M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0h6'],
-        'calculators' => ['Health Calculators', 'calculators.php', 'M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z'],
-        'progress'    => ['Progress Tracker', 'progress.php', 'M7 12l3-3 3 3 4-4M8 21l4-4 4 4M3 4h18M4 4h16v12a1 1 0 01-1 1H5a1 1 0 01-1-1V4z'],
-        'meal'        => ['AI Meal Planner', 'meal-planner.php', 'M12 6v6l4 2m6-2a10 10 0 11-20 0 10 10 0 0120 0z'],
-        'reports'     => ['PDF Reports', 'reports.php', 'M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z'],
-        'profile'     => ['Profile & Settings', 'profile.php', 'M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z'],
+    $navGroups = [
+        'Overview' => [
+            'dashboard'   => ['Dashboard', 'dashboard.php', 'M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0h6'],
+            'calculators' => ['Health Calculators', 'calculators.php', 'M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z'],
+            'progress'    => ['Progress Tracker', 'progress.php', 'M7 12l3-3 3 3 4-4M8 21l4-4 4 4M3 4h18M4 4h16v12a1 1 0 01-1 1H5a1 1 0 01-1-1V4z'],
+        ],
+        'Wellness' => [
+            'meal'        => ['AI Meal Planner', 'meal-planner.php', 'M12 6v6l4 2m6-2a10 10 0 11-20 0 10 10 0 0120 0z'],
+            'reports'     => ['PDF Reports', 'reports.php', 'M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z'],
+        ],
+        'Account' => [
+            'profile'     => ['Profile & Settings', 'profile.php', 'M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z'],
+        ],
     ];
     $flash = bp_flash_get();
     ?>
@@ -59,17 +114,22 @@ function bp_render_header(string $title, string $active = 'dashboard', array $op
                 <?= bp_logo_svg() ?>
                 <span>BioPulse</span>
             </a>
-            <button type="button" class="icon-btn sidebar-close" id="sidebar-close" aria-label="Close menu">&times;</button>
+            <button type="button" class="icon-btn sidebar-close" id="sidebar-close" aria-label="Close menu">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+            </button>
         </div>
 
         <nav class="sidebar-nav">
-            <?php foreach ($navItems as $key => [$label, $href, $path]): ?>
-            <a href="<?= bp_e($href) ?>" class="nav-item <?= $active === $key ? 'active' : '' ?>">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <path d="<?= $path ?>"/>
-                </svg>
-                <span><?= bp_e($label) ?></span>
-            </a>
+            <?php foreach ($navGroups as $groupLabel => $items): ?>
+                <div class="sidebar-section-label"><?= bp_e($groupLabel) ?></div>
+                <?php foreach ($items as $key => [$label, $href, $path]): ?>
+                <a href="<?= bp_e($href) ?>" class="nav-item <?= $active === $key ? 'active' : '' ?>">
+                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="<?= $path ?>"/>
+                    </svg>
+                    <span><?= bp_e($label) ?></span>
+                </a>
+                <?php endforeach; ?>
             <?php endforeach; ?>
         </nav>
 
@@ -91,7 +151,7 @@ function bp_render_header(string $title, string $active = 'dashboard', array $op
         <header class="topbar">
             <div class="topbar-left">
                 <button type="button" class="icon-btn menu-toggle" id="menu-toggle" aria-label="Open navigation">
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
                         <line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/>
                     </svg>
                 </button>
@@ -102,7 +162,7 @@ function bp_render_header(string $title, string $active = 'dashboard', array $op
                     <button type="button" class="unit-btn" data-unit-set="metric">kg / cm</button>
                     <button type="button" class="unit-btn" data-unit-set="imperial">lb / ft</button>
                 </div>
-                <button type="button" class="icon-btn theme-toggle-btn" aria-label="Toggle color theme" title="Toggle light/dark mode">🌙</button>
+                <button type="button" class="icon-btn theme-toggle-btn" aria-label="Toggle color theme" title="Toggle light/dark mode"><?= bp_theme_icons_svg() ?></button>
             </div>
         </header>
 

@@ -2,71 +2,47 @@
 require_once __DIR__ . '/includes/bootstrap.php';
 require_once __DIR__ . '/includes/layout.php';
 $loggedIn = !empty($_SESSION['user_id']);
-?>
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>BioPulse — Health &amp; Wellness Platform</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="assets/css/style.css">
-    <script>
-      if (localStorage.getItem('bp_theme') === 'dark' || localStorage.getItem('theme') === 'dark') {
-        document.documentElement.classList.add('dark-mode');
-      }
-    </script>
-</head>
-<body>
-    <header class="public-nav">
-        <a href="index.php" class="brand"><?= bp_logo_svg() ?><span>BioPulse</span></a>
-        <div class="public-nav-actions">
-            <button type="button" class="icon-btn theme-toggle-btn" aria-label="Toggle color theme">🌙</button>
-            <?php if ($loggedIn): ?>
-                <a href="dashboard.php" class="btn btn-primary btn-sm">Open Dashboard</a>
-                <a href="logout.php" class="btn btn-ghost btn-sm">Sign Out</a>
-            <?php else: ?>
-                <a href="login.php" class="btn btn-ghost btn-sm">Sign In</a>
-                <a href="login.php?mode=register" class="btn btn-primary btn-sm">Get Started</a>
-            <?php endif; ?>
-        </div>
-    </header>
+$navActions = $loggedIn
+    ? '<a href="dashboard.php" class="btn btn-primary btn-sm">Open Dashboard</a><a href="logout.php" class="btn btn-ghost btn-sm">Sign Out</a>'
+    : '<a href="login.php" class="btn btn-ghost btn-sm">Sign In</a><a href="login.php?mode=register" class="btn btn-primary btn-sm">Get Started</a>';
 
+bp_render_public_start('Health & Wellness Platform', $navActions);
+?>
     <main>
         <section class="hero">
             <div>
                 <span class="hero-kicker">Personal Health &amp; Wellness</span>
                 <h1>Understand your body metrics with clarity.</h1>
-                <p class="lead">BioPulse combines validated health calculators, visual progress tracking, downloadable PDF health reports, and a Gemini-powered 7-day meal planner in one focused workspace.</p>
+                <p class="lead">BioPulse brings validated health calculators, private progress tracking, structured AI meal planning, and downloadable PDF reports into one calm workspace.</p>
                 <div class="hero-actions">
                     <a href="<?= $loggedIn ? 'dashboard.php' : 'login.php?mode=register' ?>" class="btn btn-primary btn-lg">
                         <?= $loggedIn ? 'Go to Dashboard' : 'Create Free Account' ?>
                     </a>
+                    <?php if (!$loggedIn): ?>
                     <a href="login.php" class="btn btn-secondary btn-lg">Sign In</a>
+                    <?php endif; ?>
                 </div>
-                <p class="tiny muted mt-2">BioPulse provides informational wellness estimates only and is not a medical diagnostic system.</p>
+                <p class="tiny muted mt-2 mb-0">Informational wellness estimates only — not a medical diagnostic tool.</p>
             </div>
 
             <div class="hero-preview" aria-label="BioPulse feature overview">
                 <div class="panel-header mb-1">
                     <strong>Inside BioPulse</strong>
-                    <span class="badge badge-normal">Complete Platform</span>
+                    <span class="badge badge-normal">Ready to use</span>
                 </div>
                 <div class="preview-row">
                     <div>
                         <div class="tiny muted">Health Calculators</div>
-                        <strong>BMI, BMR, TDEE, WHR &amp; Weight Range</strong>
+                        <strong>BMI, BMR, TDEE, WHR &amp; Healthy Weight Range</strong>
                     </div>
-                    <span class="badge badge-info">5 Calculators</span>
+                    <span class="badge badge-info">5 tools</span>
                 </div>
                 <div class="preview-row">
                     <div>
                         <div class="tiny muted">Progress Tracking</div>
                         <strong>Saved History &amp; Trend Charts</strong>
                     </div>
-                    <span class="badge badge-neutral">Chart.js</span>
+                    <span class="badge badge-neutral">Metric &amp; Imperial</span>
                 </div>
                 <div class="preview-row">
                     <div>
@@ -78,7 +54,7 @@ $loggedIn = !empty($_SESSION['user_id']);
                 <div class="preview-row">
                     <div>
                         <div class="tiny muted">PDF Health Reports</div>
-                        <strong>Instant Metric &amp; Imperial Exports</strong>
+                        <strong>Formatted A4 Summary Exports</strong>
                     </div>
                     <span class="badge badge-neutral">Downloadable</span>
                 </div>
@@ -86,20 +62,49 @@ $loggedIn = !empty($_SESSION['user_id']);
         </section>
 
         <section class="features-band">
+            <div class="section-head">
+                <h2>Designed around clear, practical wellness</h2>
+                <p>Focused tools without clutter, pop-ups, or unverified claims.</p>
+            </div>
             <div class="grid-3">
                 <div class="feature-card">
+                    <div class="feature-icon" aria-hidden="true">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z"/></svg>
+                    </div>
                     <h3>5 Validated Calculators</h3>
-                    <p>Compute BMI, Mifflin-St Jeor BMR, TDEE, Waist-to-Hip Ratio, and healthy adult weight reference ranges with age-aware guidance.</p>
+                    <p>Compute BMI, Mifflin-St Jeor BMR, TDEE, Waist-to-Hip Ratio, and adult healthy weight reference ranges with age-aware safety guidance.</p>
                 </div>
                 <div class="feature-card">
+                    <div class="feature-icon" aria-hidden="true">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 12l3-3 3 3 4-4M8 21l4-4 4 4M3 4h18M4 4h16v12a1 1 0 01-1 1H5a1 1 0 01-1-1V4z"/></svg>
+                    </div>
                     <h3>History &amp; Progress Charts</h3>
-                    <p>Store assessments securely per user in MySQL and monitor weight and BMI changes with interactive Chart.js visualizations.</p>
+                    <p>Save dated measurements privately to your account and monitor changes over time with clean, responsive charts.</p>
                 </div>
                 <div class="feature-card">
+                    <div class="feature-icon" aria-hidden="true">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6v6l4 2m6-2a10 10 0 11-20 0 10 10 0 0120 0z"/></svg>
+                    </div>
                     <h3>Gemini AI Meal Planner</h3>
-                    <p>Generate affordable 7-day sample Indian or international meal plans tailored to your goals, diet preferences, budget, and allergies.</p>
+                    <p>Generate 7-day sample Indian or international meal plans tailored to your goal, diet preference, budget, and allergies.</p>
                 </div>
             </div>
+
+            <div class="trust-strip">
+                <div class="trust-item">
+                    <strong>Private by design</strong>
+                    <span>Every health record is scoped strictly to your account with CSRF protection and prepared SQL queries.</span>
+                </div>
+                <div class="trust-item">
+                    <strong>Safety-first estimates</strong>
+                    <span>Adult BMI ranges and calorie deficits are automatically restricted for users under 18, pregnancy, or medical flags.</span>
+                </div>
+                <div class="trust-item">
+                    <strong>Full data control</strong>
+                    <span>Export your history as a PDF, delete individual entries, or permanently erase your account anytime.</span>
+                </div>
+            </div>
+
             <footer class="app-footer">
                 <p>&copy; <?= date('Y') ?> BioPulse. Informational health &amp; wellness platform — always consult a qualified healthcare professional for medical advice.</p>
                 <p class="footer-meta">
@@ -110,7 +115,4 @@ $loggedIn = !empty($_SESSION['user_id']);
             </footer>
         </section>
     </main>
-
-    <script src="assets/js/app.js"></script>
-</body>
-</html>
+<?php bp_render_public_end(); ?>

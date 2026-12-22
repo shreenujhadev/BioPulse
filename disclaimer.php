@@ -2,32 +2,9 @@
 require_once __DIR__ . '/includes/bootstrap.php';
 require_once __DIR__ . '/includes/layout.php';
 $loggedIn = !empty($_SESSION['user_id']);
+$navAct = '<a href="' . ($loggedIn ? 'dashboard.php' : 'login.php') . '" class="btn btn-secondary btn-sm">' . ($loggedIn ? 'Dashboard' : 'Sign In') . '</a>';
+bp_render_public_start('Health Disclaimer', $navAct);
 ?>
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Health Disclaimer — BioPulse</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="assets/css/style.css">
-    <script>
-      if (localStorage.getItem('bp_theme') === 'dark' || localStorage.getItem('theme') === 'dark') {
-        document.documentElement.classList.add('dark-mode');
-      }
-    </script>
-</head>
-<body>
-    <header class="public-nav">
-        <a href="index.php" class="brand"><?= bp_logo_svg() ?><span>BioPulse</span></a>
-        <div class="public-nav-actions">
-            <button type="button" class="icon-btn theme-toggle-btn" aria-label="Toggle color theme">🌙</button>
-            <a href="<?= $loggedIn ? 'dashboard.php' : 'login.php' ?>" class="btn btn-secondary btn-sm"><?= $loggedIn ? 'Dashboard' : 'Sign In' ?></a>
-        </div>
-    </header>
-
     <main class="legal-doc">
         <div class="panel">
             <h1>Health Disclaimer</h1>
@@ -60,6 +37,4 @@ $loggedIn = !empty($_SESSION['user_id']);
             <a href="disclaimer.php">Health Disclaimer</a>
         </div>
     </main>
-    <script src="assets/js/app.js"></script>
-</body>
-</html>
+<?php bp_render_public_end(); ?>

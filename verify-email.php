@@ -101,34 +101,11 @@ if ($flash && $statusMsg === '') {
 }
 
 $smtpReady = bp_smtp_configured();
+bp_render_public_start('Email Verification');
 ?>
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Email Verification — BioPulse</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="assets/css/style.css">
-    <script>
-      if (localStorage.getItem('bp_theme') === 'dark' || localStorage.getItem('theme') === 'dark') {
-        document.documentElement.classList.add('dark-mode');
-      }
-    </script>
-</head>
-<body>
-    <header class="public-nav">
-        <a href="index.php" class="brand"><?= bp_logo_svg() ?><span>BioPulse</span></a>
-        <div class="public-nav-actions">
-            <button type="button" class="icon-btn theme-toggle-btn" aria-label="Toggle color theme">🌙</button>
-        </div>
-    </header>
-
     <main class="auth-wrap">
         <div class="auth-card">
-            <h1 style="font-size:1.45rem;">Email Verification</h1>
+            <h1>Email Verification</h1>
             <?php if ($statusMsg): ?>
                 <div class="alert alert-<?= bp_e($statusType) ?>" role="status"><?= bp_e($statusMsg) ?></div>
             <?php endif; ?>
@@ -174,6 +151,4 @@ $smtpReady = bp_smtp_configured();
             <?php endif; ?>
         </div>
     </main>
-    <script src="assets/js/app.js"></script>
-</body>
-</html>
+<?php bp_render_public_end(); ?>

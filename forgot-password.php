@@ -51,34 +51,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
     }
 }
+bp_render_public_start('Forgot Password');
 ?>
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Forgot Password — BioPulse</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="assets/css/style.css">
-    <script>
-      if (localStorage.getItem('bp_theme') === 'dark' || localStorage.getItem('theme') === 'dark') {
-        document.documentElement.classList.add('dark-mode');
-      }
-    </script>
-</head>
-<body>
-    <header class="public-nav">
-        <a href="index.php" class="brand"><?= bp_logo_svg() ?><span>BioPulse</span></a>
-        <div class="public-nav-actions">
-            <button type="button" class="icon-btn theme-toggle-btn" aria-label="Toggle color theme">🌙</button>
-        </div>
-    </header>
-
     <main class="auth-wrap">
         <div class="auth-card">
-            <h1 style="font-size:1.45rem;">Forgot your password?</h1>
+            <h1>Forgot your password?</h1>
             <p class="muted small mb-2">Enter the email address associated with your BioPulse account and we'll send you a secure reset link.</p>
 
             <?php if ($msg): ?>
@@ -99,6 +76,4 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             </div>
         </div>
     </main>
-    <script src="assets/js/app.js"></script>
-</body>
-</html>
+<?php bp_render_public_end(); ?>

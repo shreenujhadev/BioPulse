@@ -332,7 +332,7 @@ bp_render_header('Profile & Settings', 'profile', ['units' => $user['preferred_u
             <h2 class="panel-title mb-1">Appearance &amp; Quick Links</h2>
             <p class="small muted mb-2">Switch between light and dark themes or export your PDF report before making account changes.</p>
             <div style="display:flex; gap:10px; flex-wrap:wrap;">
-                <button type="button" class="btn btn-secondary btn-sm theme-toggle-btn" style="width:auto; padding:6px 14px;">🌙</button>
+                <button type="button" class="btn btn-secondary btn-sm theme-toggle-btn theme-toggle-pill"><?= bp_theme_icons_svg() ?><span class="theme-label">Dark mode</span></button>
                 <a href="reports.php" class="btn btn-ghost btn-sm">My PDF Report</a>
                 <a href="logout.php" class="btn btn-ghost btn-sm">Sign Out</a>
             </div>

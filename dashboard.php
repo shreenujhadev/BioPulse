@@ -46,6 +46,9 @@ bp_render_header('Dashboard', 'dashboard', ['charts' => true, 'units' => $units]
 
 <?php if (!$latest): ?>
 <div class="panel empty-state mb-3">
+    <div class="empty-state-icon" aria-hidden="true">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z"/></svg>
+    </div>
     <h3>Start your BioPulse baseline</h3>
     <p>No health assessments are saved yet. Run your first calculation to populate your BMI overview, BMR/TDEE summary, and progress charts.</p>
     <a href="calculators.php" class="btn btn-primary">Open Health Calculators</a>
@@ -181,22 +184,11 @@ document.addEventListener('DOMContentLoaded', () => {
     function renderCharts() {
         const isDark = document.documentElement.classList.contains('dark-mode');
         const units = window.BioPulse.getUnits();
-        const textColor = isDark ? '#93a4b4' : '#5c6b7a';
-        const gridColor = isDark ? '#233340' : '#e8edf1';
         const accent = isDark ? '#22b3aa' : '#0e746f';
         const unitLabel = units === 'imperial' ? 'lbs' : 'kg';
         const ul = document.getElementById('dash-weight-unit');
         if (ul) ul.textContent = unitLabel;
 
-        const baseOpts = {
-            responsive: true,
-            maintainAspectRatio: false,
-            plugins: { legend: { display: false } },
-            scales: {
-                x: { ticks: { color: textColor }, grid: { color: gridColor } },
-                y: { ticks: { color: textColor }, grid: { color: gridColor } },
-            },
-        };
         if (wChart) wChart.destroy();
         if (bChart) bChart.destroy();
         wChart = new Chart(document.getElementById('weightChart'), {
@@ -207,13 +199,16 @@ document.addEventListener('DOMContentLoaded', () => {
                     label: `Weight (${unitLabel})`,
                     data: weightsKg.map(k => units === 'imperial' ? +(k * 2.20462262).toFixed(1) : k),
                     borderColor: accent,
-                    backgroundColor: isDark ? 'rgba(34,179,170,0.16)' : 'rgba(14,116,111,0.12)',
-                    tension: 0.3,
+                    borderWidth: 2,
+                    backgroundColor: isDark ? 'rgba(34,179,170,0.12)' : 'rgba(14,116,111,0.08)',
+                    tension: 0.32,
                     fill: true,
-                    pointRadius: 4,
+                    pointRadius: 3.5,
+                    pointHoverRadius: 5.5,
+                    pointBackgroundColor: accent,
                 }],
             },
-            options: baseOpts,
+            options: window.BioPulse.chartOptions(unitLabel),
         });
         bChart = new Chart(document.getElementById('bmiChart'), {
             type: 'line',
@@ -222,14 +217,17 @@ document.addEventListener('DOMContentLoaded', () => {
                 datasets: [{
                     label: 'BMI',
                     data: bmis,
-                    borderColor: '#2563eb',
-                    backgroundColor: 'rgba(37,99,235,0.1)',
-                    tension: 0.3,
+                    borderColor: isDark ? '#60a5fa' : '#2563eb',
+                    borderWidth: 2,
+                    backgroundColor: isDark ? 'rgba(96,165,250,0.12)' : 'rgba(37,99,235,0.07)',
+                    tension: 0.32,
                     fill: true,
-                    pointRadius: 4,
+                    pointRadius: 3.5,
+                    pointHoverRadius: 5.5,
+                    pointBackgroundColor: isDark ? '#60a5fa' : '#2563eb',
                 }],
             },
-            options: baseOpts,
+            options: window.BioPulse.chartOptions('kg/m²'),
         });
     }
     renderCharts();

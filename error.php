@@ -31,31 +31,8 @@ if (!headers_sent()) {
     header('Cache-Control: no-store');
 }
 $loggedIn = !empty($_SESSION['user_id']);
+bp_render_public_start((int)$code . ' ' . $title, '', '/');
 ?>
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title><?= (int)$code ?> <?= bp_e($title) ?> — BioPulse</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="/assets/css/style.css">
-    <script>
-      if (localStorage.getItem('bp_theme') === 'dark' || localStorage.getItem('theme') === 'dark') {
-        document.documentElement.classList.add('dark-mode');
-      }
-    </script>
-</head>
-<body>
-    <header class="public-nav">
-        <a href="/index.php" class="brand"><?= bp_logo_svg() ?><span>BioPulse</span></a>
-        <div class="public-nav-actions">
-            <button type="button" class="icon-btn theme-toggle-btn" aria-label="Toggle color theme">🌙</button>
-        </div>
-    </header>
-
     <main class="auth-wrap">
         <div class="auth-card" style="text-align:center;">
             <div class="error-code-badge"><?= (int)$code ?></div>
@@ -80,6 +57,4 @@ $loggedIn = !empty($_SESSION['user_id']);
             </div>
         </div>
     </main>
-    <script src="/assets/js/app.js"></script>
-</body>
-</html>
+<?php bp_render_public_end('/'); ?>

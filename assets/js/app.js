@@ -10,8 +10,10 @@ window.BioPulse = (function () {
         document.documentElement.classList.toggle('dark-mode', isDark);
         document.body.classList.toggle('dark-mode', isDark);
         document.querySelectorAll('.theme-toggle-btn').forEach(btn => {
-            btn.textContent = isDark ? '☀️' : '🌙';
             btn.title = isDark ? 'Switch to light mode' : 'Switch to dark mode';
+            btn.setAttribute('aria-pressed', isDark ? 'true' : 'false');
+            const label = btn.querySelector('.theme-label');
+            if (label) label.textContent = isDark ? 'Light mode' : 'Dark mode';
         });
     }
 
@@ -229,6 +231,43 @@ window.BioPulse = (function () {
         }[m]));
     }
 
+    function chartOptions(unitSuffix = '') {
+        const isDark = document.documentElement.classList.contains('dark-mode');
+        const textColor = isDark ? '#8da0b2' : '#64748b';
+        const gridColor = isDark ? 'rgba(255,255,255,0.06)' : 'rgba(15,23,42,0.06)';
+        return {
+            responsive: true,
+            maintainAspectRatio: false,
+            interaction: { mode: 'index', intersect: false },
+            plugins: {
+                legend: { display: false },
+                tooltip: {
+                    backgroundColor: isDark ? '#17222c' : '#0f172a',
+                    titleColor: '#eef3f7',
+                    bodyColor: '#eef3f7',
+                    padding: 10,
+                    cornerRadius: 8,
+                    displayColors: false,
+                    callbacks: {
+                        label: (ctx) => `${ctx.parsed.y}${unitSuffix ? ' ' + unitSuffix : ''}`,
+                    },
+                },
+            },
+            scales: {
+                x: {
+                    ticks: { color: textColor, font: { size: 11 } },
+                    grid: { display: false },
+                    border: { display: false },
+                },
+                y: {
+                    ticks: { color: textColor, font: { size: 11 } },
+                    grid: { color: gridColor, borderDash: [4, 4] },
+                    border: { display: false },
+                },
+            },
+        };
+    }
+
     return {
         csrfToken,
         getUnits,
@@ -237,6 +276,7 @@ window.BioPulse = (function () {
         formatHeight,
         formatLength,
         updateUnitElements,
+        chartOptions,
         toast,
         postJson,
         postForm,

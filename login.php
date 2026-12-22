@@ -216,34 +216,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 $csrf = bp_csrf_token();
+bp_render_public_start($mode === 'register' ? 'Create Account' : 'Sign In');
 ?>
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title><?= $mode === 'register' ? 'Create Account' : 'Sign In' ?> — BioPulse</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="assets/css/style.css">
-    <script>
-      if (localStorage.getItem('bp_theme') === 'dark' || localStorage.getItem('theme') === 'dark') {
-        document.documentElement.classList.add('dark-mode');
-      }
-    </script>
-</head>
-<body>
-    <header class="public-nav">
-        <a href="index.php" class="brand"><?= bp_logo_svg() ?><span>BioPulse</span></a>
-        <div class="public-nav-actions">
-            <button type="button" class="icon-btn theme-toggle-btn" aria-label="Toggle color theme">🌙</button>
-        </div>
-    </header>
-
     <main class="auth-wrap">
         <div class="auth-card">
-            <h1 style="font-size:1.45rem;" id="auth-heading"><?= $mode === 'register' ? 'Create your BioPulse account' : 'Welcome back to BioPulse' ?></h1>
+            <h1 id="auth-heading"><?= $mode === 'register' ? 'Create your account' : 'Welcome back' ?></h1>
             <p class="muted small mb-2">Private, secure access to your personal health assessments and meal plans.</p>
 
             <div class="tabs" role="tablist">
@@ -336,7 +313,7 @@ $csrf = bp_csrf_token();
           document.getElementById('form-login').classList.toggle('hidden', tab !== 'login');
           document.getElementById('form-register').classList.toggle('hidden', tab !== 'register');
           document.getElementById('auth-heading').textContent = tab === 'register'
-            ? 'Create your BioPulse account' : 'Welcome back to BioPulse';
+            ? 'Create your account' : 'Welcome back';
         });
       });
 

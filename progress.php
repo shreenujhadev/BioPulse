@@ -33,6 +33,9 @@ bp_render_header('Progress Tracker', 'progress', ['charts' => true, 'units' => $
 
 <?php if (empty($records)): ?>
 <div class="panel empty-state">
+    <div class="empty-state-icon" aria-hidden="true">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 12l3-3 3 3 4-4M8 21l4-4 4 4M3 4h18M4 4h16v12a1 1 0 01-1 1H5a1 1 0 01-1-1V4z"/></svg>
+    </div>
     <h3>No assessment records yet</h3>
     <p>Once you run a health calculation, every snapshot will appear here with trend charts and historical comparisons.</p>
     <a href="calculators.php" class="btn btn-primary">Run First Assessment</a>
@@ -145,17 +148,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const isDark = document.documentElement.classList.contains('dark-mode');
         const unitLabel = u === 'imperial' ? 'lbs' : 'kg';
         document.getElementById('prog-w-unit').textContent = unitLabel;
-        const tc = isDark ? '#93a4b4' : '#5c6b7a';
-        const gc = isDark ? '#233340' : '#e8edf1';
-        const opts = {
-            responsive: true,
-            maintainAspectRatio: false,
-            plugins: { legend: { display: false } },
-            scales: {
-                x: { ticks: { color: tc }, grid: { color: gc } },
-                y: { ticks: { color: tc }, grid: { color: gc } },
-            },
-        };
+        const accent = isDark ? '#22b3aa' : '#0e746f';
         if (wc) wc.destroy();
         if (bc) bc.destroy();
         wc = new Chart(document.getElementById('progWeightChart'), {
@@ -164,12 +157,17 @@ document.addEventListener('DOMContentLoaded', () => {
                 labels,
                 datasets: [{
                     data: weightsKg.map(k => u === 'imperial' ? +(k * 2.20462262).toFixed(1) : k),
-                    borderColor: isDark ? '#22b3aa' : '#0e746f',
-                    backgroundColor: isDark ? 'rgba(34,179,170,0.16)' : 'rgba(14,116,111,0.12)',
-                    fill: true, tension: 0.3,
+                    borderColor: accent,
+                    borderWidth: 2,
+                    backgroundColor: isDark ? 'rgba(34,179,170,0.12)' : 'rgba(14,116,111,0.08)',
+                    fill: true,
+                    tension: 0.32,
+                    pointRadius: 3.5,
+                    pointHoverRadius: 5.5,
+                    pointBackgroundColor: accent,
                 }],
             },
-            options: opts,
+            options: window.BioPulse.chartOptions(unitLabel),
         });
         bc = new Chart(document.getElementById('progBmiChart'), {
             type: 'line',
@@ -177,12 +175,17 @@ document.addEventListener('DOMContentLoaded', () => {
                 labels,
                 datasets: [{
                     data: bmis,
-                    borderColor: '#2563eb',
-                    backgroundColor: 'rgba(37,99,235,0.1)',
-                    fill: true, tension: 0.3,
+                    borderColor: isDark ? '#60a5fa' : '#2563eb',
+                    borderWidth: 2,
+                    backgroundColor: isDark ? 'rgba(96,165,250,0.12)' : 'rgba(37,99,235,0.07)',
+                    fill: true,
+                    tension: 0.32,
+                    pointRadius: 3.5,
+                    pointHoverRadius: 5.5,
+                    pointBackgroundColor: isDark ? '#60a5fa' : '#2563eb',
                 }],
             },
-            options: opts,
+            options: window.BioPulse.chartOptions('kg/m²'),
         });
     }
     draw();
