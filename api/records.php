@@ -5,7 +5,7 @@ require_once __DIR__ . '/../includes/bootstrap.php';
 require_once __DIR__ . '/../config/db.php';
 require_once __DIR__ . '/../includes/health.php';
 
-$userId = bp_require_auth_api();
+$userId = bp_require_auth_api($conn);
 
 if ($_SERVER['REQUEST_METHOD'] === 'GET') {
     $limit = max(1, min(200, (int)($_GET['limit'] ?? 100)));
@@ -36,6 +36,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' || $_SERVER['REQUEST_METHOD'] === 'DEL
     $stmt->close();
 
     if ($affected > 0) {
+        bp_track_event($conn, 'assessment_deleted');
         bp_json(['status' => 'success', 'message' => 'Record deleted.']);
     }
     bp_json(['status' => 'error', 'message' => 'Record not found or access denied.'], 404);

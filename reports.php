@@ -4,7 +4,7 @@ require_once __DIR__ . '/config/db.php';
 require_once __DIR__ . '/includes/health.php';
 require_once __DIR__ . '/includes/layout.php';
 
-bp_require_auth_page();
+bp_require_auth_page($conn);
 $userId = (int)$_SESSION['user_id'];
 $user = bp_current_user($conn, $userId);
 $units = $user['preferred_units'] ?? 'metric';
@@ -57,8 +57,8 @@ bp_render_header('PDF Reports', 'reports', ['units' => $units]);
         <h2 class="panel-title mb-1">Export Options</h2>
         <p class="small muted mb-2">Choose the measurement unit system for your downloaded A4 PDF report.</p>
         <div class="stack" style="gap:10px;">
-            <a href="api/report_pdf.php?units=metric" class="btn btn-primary btn-block">Download PDF (Metric: kg / cm)</a>
-            <a href="api/report_pdf.php?units=imperial" class="btn btn-secondary btn-block">Download PDF (Imperial: lb / ft-in)</a>
+            <a href="api/report_pdf.php?units=metric" class="btn btn-primary btn-block pdf-dl-link">Download PDF (Metric: kg / cm)</a>
+            <a href="api/report_pdf.php?units=imperial" class="btn btn-secondary btn-block pdf-dl-link">Download PDF (Imperial: lb / ft-in)</a>
         </div>
         <p class="tiny muted mt-2 mb-0">Generated using BioPulse's built-in pure-PHP PDF 1.4 engine—works locally without external binaries.</p>
     </div>
@@ -72,6 +72,47 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     syncPdfHref(window.BioPulse.getUnits());
     window.addEventListener('biopulse:units', e => syncPdfHref(e.detail.units));
+
+    async function handlePdfDownload(e, link) {
+        e.preventDefault();
+        if (link.dataset.busy === '1') return;
+        link.dataset.busy = '1';
+        const origHtml = link.innerHTML;
+        link.classList.add('disabled');
+        link.innerHTML = '<span class="spinner"></span> Generating PDF...';
+        try {
+            const res = await fetch(link.href, { credentials: 'same-origin' });
+            if (res.status === 401) {
+                window.BioPulse.toast('Session expired. Redirecting to sign in...', 'error');
+                setTimeout(() => { window.location.href = 'login.php?reason=session_invalid'; }, 1000);
+                return;
+            }
+            if (!res.ok) {
+                throw new Error('Could not generate PDF report.');
+            }
+            const blob = await res.blob();
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `BioPulse-Health-Report-${new Date().toISOString().slice(0, 10)}.pdf`;
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
+            window.BioPulse.toast('PDF health report downloaded.', 'success');
+        } catch (err) {
+            window.BioPulse.toast(err.message || 'PDF download failed. Please try again.', 'error');
+        } finally {
+            link.dataset.busy = '0';
+            link.classList.remove('disabled');
+            link.innerHTML = origHtml;
+        }
+    }
+
+    if (dl) dl.addEventListener('click', (e) => handlePdfDownload(e, dl));
+    document.querySelectorAll('.pdf-dl-link').forEach(link => {
+        link.addEventListener('click', (e) => handlePdfDownload(e, link));
+    });
 });
 </script>
 <?php endif; ?>

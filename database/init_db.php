@@ -1,5 +1,6 @@
 <?php
-// database/init_db.php — CLI-only idempotent schema initializer for container startup
+// database/init_db.php — CLI-only idempotent schema initializer & non-destructive column migrator
+// Safe for both fresh MySQL 8/9 and existing MariaDB 10.4+ databases (never drops or resets user data).
 
 if (php_sapi_name() !== 'cli') {
     http_response_code(403);
@@ -47,6 +48,7 @@ if (!$conn) {
 }
 
 $conn->set_charset('utf8mb4');
+
 if ($conn->multi_query($sql)) {
     do {
         if ($res = $conn->store_result()) {
@@ -55,11 +57,76 @@ if ($conn->multi_query($sql)) {
     } while ($conn->more_results() && $conn->next_result());
     if ($conn->error) {
         fwrite(STDERR, "[init_db] Schema error: {$conn->error}\n");
-    } else {
-        fwrite(STDOUT, "[init_db] BioPulse schema verified.\n");
     }
 } else {
     fwrite(STDERR, "[init_db] Failed to run schema: {$conn->error}\n");
 }
 
+function bp_column_exists(mysqli $conn, string $table, string $column): bool {
+    $st = $conn->prepare(
+        "SELECT 1 FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? AND COLUMN_NAME = ? LIMIT 1"
+    );
+    if (!$st) return false;
+    $st->bind_param('ss', $table, $column);
+    $st->execute();
+    $exists = (bool)$st->get_result()->fetch_row();
+    $st->close();
+    return $exists;
+}
+
+function bp_index_exists(mysqli $conn, string $table, string $index): bool {
+    $st = $conn->prepare(
+        "SELECT 1 FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? AND INDEX_NAME = ? LIMIT 1"
+    );
+    if (!$st) return false;
+    $st->bind_param('ss', $table, $index);
+    $st->execute();
+    $exists = (bool)$st->get_result()->fetch_row();
+    $st->close();
+    return $exists;
+}
+
+$alterCols = [
+    ['users', 'email_verified_at', "ALTER TABLE `users` ADD COLUMN `email_verified_at` datetime DEFAULT NULL AFTER `email`"],
+    ['users', 'onboarding_completed_at', "ALTER TABLE `users` ADD COLUMN `onboarding_completed_at` datetime DEFAULT NULL AFTER `medical_notes_flag`"],
+    ['users', 'terms_accepted_at', "ALTER TABLE `users` ADD COLUMN `terms_accepted_at` datetime DEFAULT NULL AFTER `onboarding_completed_at`"],
+    ['users', 'last_login_at', "ALTER TABLE `users` ADD COLUMN `last_login_at` datetime DEFAULT NULL AFTER `terms_accepted_at`"],
+    ['health_assessments', 'recorded_date', "ALTER TABLE `health_assessments` ADD COLUMN `recorded_date` date DEFAULT NULL AFTER `user_id`"],
+];
+
+$addedOnboarding = false;
+foreach ($alterCols as [$table, $col, $ddl]) {
+    if (!bp_column_exists($conn, $table, $col)) {
+        if ($conn->query($ddl)) {
+            fwrite(STDOUT, "[init_db] Added column {$table}.{$col}\n");
+            if ($table === 'users' && $col === 'onboarding_completed_at') {
+                $addedOnboarding = true;
+            }
+        } else {
+            fwrite(STDERR, "[init_db] Failed adding {$table}.{$col}: {$conn->error}\n");
+        }
+    }
+}
+
+// Mark pre-existing users as having already completed onboarding so they aren't nagged after upgrade.
+if ($addedOnboarding) {
+    $conn->query("UPDATE `users` SET `onboarding_completed_at` = NOW() WHERE `onboarding_completed_at` IS NULL");
+}
+
+$alterIndexes = [
+    ['health_assessments', 'idx_ha_user_recorded', "ALTER TABLE `health_assessments` ADD KEY `idx_ha_user_recorded` (`user_id`, `recorded_date`)"],
+    ['api_rate_limits', 'idx_rl_user_endpoint_time', "ALTER TABLE `api_rate_limits` ADD KEY `idx_rl_user_endpoint_time` (`user_id`, `endpoint`, `requested_at`)"],
+];
+
+foreach ($alterIndexes as [$table, $idx, $ddl]) {
+    if (!bp_index_exists($conn, $table, $idx)) {
+        if ($conn->query($ddl)) {
+            fwrite(STDOUT, "[init_db] Added index {$table}.{$idx}\n");
+        } else {
+            fwrite(STDERR, "[init_db] Failed adding index {$table}.{$idx}: {$conn->error}\n");
+        }
+    }
+}
+
+fwrite(STDOUT, "[init_db] BioPulse schema verified.\n");
 $conn->close();

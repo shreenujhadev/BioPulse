@@ -1,18 +1,21 @@
--- BioPulse fresh schema (MySQL 8.0+ and MariaDB 10.4+ compatible)
--- Uses CREATE TABLE IF NOT EXISTS only (no CREATE DATABASE / USE / ALTER ... IF NOT EXISTS),
--- so it works cleanly inside any pre-created database (e.g., Railway's `railway` DB).
+-- BioPulse schema (MySQL 8.0/9.x and MariaDB 10.4+ compatible)
+-- Idempotent CREATE TABLE IF NOT EXISTS statements only; safe on fresh DBs.
 
 CREATE TABLE IF NOT EXISTS `users` (
   `id` int(11) NOT NULL AUTO_INCREMENT,
   `username` varchar(50) NOT NULL,
   `full_name` varchar(100) DEFAULT NULL,
   `email` varchar(160) DEFAULT NULL,
+  `email_verified_at` datetime DEFAULT NULL,
   `age` tinyint(3) UNSIGNED DEFAULT NULL,
   `sex` enum('male','female','other') DEFAULT NULL,
   `activity_level` enum('sedentary','light','moderate','active','very_active') NOT NULL DEFAULT 'moderate',
   `preferred_units` enum('metric','imperial') NOT NULL DEFAULT 'metric',
   `is_pregnant_or_postpartum` tinyint(1) NOT NULL DEFAULT 0,
   `medical_notes_flag` tinyint(1) NOT NULL DEFAULT 0,
+  `onboarding_completed_at` datetime DEFAULT NULL,
+  `terms_accepted_at` datetime DEFAULT NULL,
+  `last_login_at` datetime DEFAULT NULL,
   `password` varchar(255) NOT NULL,
   `created_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `updated_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
@@ -37,6 +40,7 @@ CREATE TABLE IF NOT EXISTS `bmi_records` (
 CREATE TABLE IF NOT EXISTS `health_assessments` (
   `id` int(11) NOT NULL AUTO_INCREMENT,
   `user_id` int(11) NOT NULL,
+  `recorded_date` date DEFAULT NULL,
   `height_cm` decimal(5,2) NOT NULL,
   `weight_kg` decimal(5,2) NOT NULL,
   `age` tinyint(3) UNSIGNED DEFAULT NULL,
@@ -57,6 +61,7 @@ CREATE TABLE IF NOT EXISTS `health_assessments` (
   `created_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),
   KEY `idx_ha_user_created` (`user_id`, `created_at`),
+  KEY `idx_ha_user_recorded` (`user_id`, `recorded_date`),
   CONSTRAINT `fk_ha_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
@@ -85,5 +90,55 @@ CREATE TABLE IF NOT EXISTS `api_rate_limits` (
   `requested_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),
   KEY `idx_rl_user_time` (`user_id`, `requested_at`),
+  KEY `idx_rl_user_endpoint_time` (`user_id`, `endpoint`, `requested_at`),
   CONSTRAINT `fk_rl_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+-- Single-use expiring tokens for email verification & password reset (stores SHA-256 hash only)
+CREATE TABLE IF NOT EXISTS `auth_tokens` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `user_id` int(11) NOT NULL,
+  `purpose` enum('email_verify','password_reset') NOT NULL,
+  `token_hash` char(64) NOT NULL,
+  `expires_at` datetime NOT NULL,
+  `used_at` datetime DEFAULT NULL,
+  `created_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uniq_token_hash` (`token_hash`),
+  KEY `idx_at_user_purpose` (`user_id`, `purpose`, `created_at`),
+  CONSTRAINT `fk_at_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+-- Login attempt throttling / brute-force protection (stores hashed IP + username identifier)
+CREATE TABLE IF NOT EXISTS `login_attempts` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `ip_hash` char(64) NOT NULL,
+  `identifier` varchar(160) NOT NULL,
+  `succeeded` tinyint(1) NOT NULL DEFAULT 0,
+  `attempted_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  KEY `idx_la_ip_time` (`ip_hash`, `attempted_at`),
+  KEY `idx_la_id_time` (`identifier`, `attempted_at`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+-- Privacy-safe event counters (no PHI, no emails, no passwords, no prompts)
+CREATE TABLE IF NOT EXISTS `analytics_events` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `event_name` varchar(50) NOT NULL,
+  `meta_json` varchar(500) DEFAULT NULL,
+  `created_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  KEY `idx_ae_event_time` (`event_name`, `created_at`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+-- Non-sensitive audit log for security events (password changes, deletions, verifications)
+CREATE TABLE IF NOT EXISTS `security_audit_logs` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `user_id` int(11) DEFAULT NULL,
+  `event_type` varchar(60) NOT NULL,
+  `ip_hash` char(64) DEFAULT NULL,
+  `created_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  KEY `idx_sal_user_time` (`user_id`, `created_at`),
+  KEY `idx_sal_event_time` (`event_type`, `created_at`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;

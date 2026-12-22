@@ -102,6 +102,11 @@ $loggedIn = !empty($_SESSION['user_id']);
             </div>
             <footer class="app-footer">
                 <p>&copy; <?= date('Y') ?> BioPulse. Informational health &amp; wellness platform — always consult a qualified healthcare professional for medical advice.</p>
+                <p class="footer-meta">
+                    <a href="privacy.php">Privacy Policy</a> &middot;
+                    <a href="terms.php">Terms of Service</a> &middot;
+                    <a href="disclaimer.php">Health Disclaimer</a>
+                </p>
             </footer>
         </section>
     </main>

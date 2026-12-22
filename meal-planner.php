@@ -4,7 +4,7 @@ require_once __DIR__ . '/config/db.php';
 require_once __DIR__ . '/includes/health.php';
 require_once __DIR__ . '/includes/layout.php';
 
-bp_require_auth_page();
+bp_require_auth_page($conn);
 $userId = (int)$_SESSION['user_id'];
 $user = bp_current_user($conn, $userId);
 $safety = bp_safety_profile(

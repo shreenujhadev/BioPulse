@@ -6,7 +6,7 @@ require_once __DIR__ . '/../config/db.php';
 require_once __DIR__ . '/../includes/health.php';
 require_once __DIR__ . '/../includes/gemini.php';
 
-$userId = bp_require_auth_api();
+$userId = bp_require_auth_api($conn);
 
 if (!bp_table_exists($conn, 'meal_plans')) {
     bp_json(['status' => 'error', 'message' => 'Meal plans table missing. Import database/migration_biopulse.sql first.'], 503);
@@ -40,6 +40,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $del->execute();
         $ok = $del->affected_rows > 0;
         $del->close();
+        if ($ok) bp_track_event($conn, 'meal_plan_deleted');
         bp_json($ok ? ['status' => 'success', 'message' => 'Meal plan deleted.'] : ['status' => 'error', 'message' => 'Plan not found.'], $ok ? 200 : 404);
     }
 
@@ -110,6 +111,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $stmt->execute();
     $planId = (int)$stmt->insert_id;
     $stmt->close();
+
+    bp_track_event($conn, 'meal_plan_generated', [
+        'goal'    => $goal,
+        'diet'    => $diet,
+        'cuisine' => $cuisine,
+    ]);
 
     bp_json([
         'status' => 'success',

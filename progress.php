@@ -4,14 +4,14 @@ require_once __DIR__ . '/config/db.php';
 require_once __DIR__ . '/includes/health.php';
 require_once __DIR__ . '/includes/layout.php';
 
-bp_require_auth_page();
+bp_require_auth_page($conn);
 $userId = (int)$_SESSION['user_id'];
 $user = bp_current_user($conn, $userId);
 $units = $user['preferred_units'] ?? 'metric';
 $records = bp_all_assessments($conn, $userId, 100);
 
 $chron = array_reverse($records);
-$labels = array_map(static fn($r) => date('M j, Y', strtotime($r['created_at'])), $chron);
+$labels = array_map(static fn($r) => date('M j, Y', strtotime($r['recorded_date'] ?: $r['created_at'])), $chron);
 $weights = array_map(static fn($r) => round((float)$r['weight_kg'], 1), $chron);
 $bmis = array_map(static fn($r) => round((float)$r['bmi_score'], 1), $chron);
 
@@ -105,7 +105,7 @@ bp_render_header('Progress Tracker', 'progress', ['charts' => true, 'units' => $
                 ?>
                 <tr data-row="<?= bp_e($r['record_type'] . '-' . $r['id']) ?>">
                     <td>
-                        <div><?= bp_e(date('M j, Y', strtotime($r['created_at']))) ?></div>
+                        <div><?= bp_e(date('M j, Y', strtotime($r['recorded_date'] ?: $r['created_at']))) ?></div>
                         <div class="tiny muted"><?= bp_e(date('g:i A', strtotime($r['created_at']))) ?></div>
                     </td>
                     <td data-kg="<?= bp_e($r['weight_kg']) ?>"><?= bp_e(bp_format_weight((float)$r['weight_kg'], $units)) ?></td>

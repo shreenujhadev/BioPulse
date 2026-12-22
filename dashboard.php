@@ -4,7 +4,7 @@ require_once __DIR__ . '/config/db.php';
 require_once __DIR__ . '/includes/health.php';
 require_once __DIR__ . '/includes/layout.php';
 
-bp_require_auth_page();
+bp_require_auth_page($conn);
 $userId = (int)$_SESSION['user_id'];
 $user = bp_current_user($conn, $userId);
 $units = $user['preferred_units'] ?? 'metric';
@@ -13,7 +13,7 @@ $history = bp_all_assessments($conn, $userId, 20);
 $latest = $history[0] ?? null;
 
 $chron = array_reverse($history);
-$chartLabels = array_map(static fn($r) => date('M j', strtotime($r['created_at'])), $chron);
+$chartLabels = array_map(static fn($r) => date('M j', strtotime($r['recorded_date'] ?: $r['created_at'])), $chron);
 $chartWeights = array_map(static fn($r) => round((float)$r['weight_kg'], 1), $chron);
 $chartBmis = array_map(static fn($r) => round((float)$r['bmi_score'], 1), $chron);
 
@@ -36,6 +36,13 @@ bp_render_header('Dashboard', 'dashboard', ['charts' => true, 'units' => $units]
         <a href="meal-planner.php" class="btn btn-secondary btn-sm">AI Meal Planner</a>
     </div>
 </div>
+
+<?php if (!empty($user['email']) && empty($user['email_verified_at'])): ?>
+<div class="alert alert-warning mb-3" style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
+    <span>Your email address is not verified yet. Verify it to enable password recovery.</span>
+    <a href="verify-email.php?pending=1" class="btn btn-secondary btn-sm">Verify Email</a>
+</div>
+<?php endif; ?>
 
 <?php if (!$latest): ?>
 <div class="panel empty-state mb-3">
@@ -137,7 +144,7 @@ bp_render_header('Dashboard', 'dashboard', ['charts' => true, 'units' => $units]
                     $rcat = $r['bmi_category'] ?: bp_bmi_category($rbmi, $rage);
                 ?>
                 <tr>
-                    <td><?= bp_e(date('M j, Y', strtotime($r['created_at']))) ?></td>
+                    <td><?= bp_e(date('M j, Y', strtotime($r['recorded_date'] ?: $r['created_at']))) ?></td>
                     <td data-kg="<?= bp_e($r['weight_kg']) ?>"><?= bp_e(bp_format_weight((float)$r['weight_kg'], $units)) ?></td>
                     <td data-cm="<?= bp_e($r['height_cm']) ?>"><?= bp_e(bp_format_height((float)$r['height_cm'], $units)) ?></td>
                     <td><strong><?= bp_e(number_format($rbmi, 1)) ?></strong></td>

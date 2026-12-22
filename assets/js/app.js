@@ -119,6 +119,10 @@ window.BioPulse = (function () {
             body: JSON.stringify(data),
         });
         const json = await res.json().catch(() => ({ status: 'error', message: 'Invalid server response.' }));
+        if (res.status === 401 && !url.includes('login')) {
+            toast(json.message || 'Session expired. Redirecting to sign in...', 'error');
+            setTimeout(() => { window.location.href = 'login.php?reason=session_invalid'; }, 1200);
+        }
         if (!res.ok && json.status !== 'error') {
             json.status = 'error';
             json.message = json.message || 'Request failed.';
@@ -133,7 +137,90 @@ window.BioPulse = (function () {
             headers: { 'X-CSRF-Token': csrfToken },
             body: formData,
         });
-        return res.json().catch(() => ({ status: 'error', message: 'Invalid server response.' }));
+        const json = await res.json().catch(() => ({ status: 'error', message: 'Invalid server response.' }));
+        if (res.status === 401 && !url.includes('login')) {
+            toast(json.message || 'Session expired. Redirecting to sign in...', 'error');
+            setTimeout(() => { window.location.href = 'login.php?reason=session_invalid'; }, 1200);
+        }
+        return json;
+    }
+
+    // --- Global Loading States & Double-Submit Prevention ---
+    document.querySelectorAll('form[data-loading-form]').forEach(form => {
+        form.addEventListener('submit', (e) => {
+            if (form.dataset.submitting === '1') {
+                e.preventDefault();
+                return;
+            }
+            const submitter = e.submitter || form.querySelector('button[type="submit"]');
+            if (submitter && submitter.getAttribute('name') === 'action' && submitter.value === 'skip') {
+                return;
+            }
+            form.dataset.submitting = '1';
+            if (submitter) {
+                const label = submitter.getAttribute('data-loading-text') || 'Please wait...';
+                submitter.disabled = true;
+                submitter.innerHTML = `<span class="spinner"></span> ${escapeHtml(label)}`;
+            }
+            form.querySelectorAll('button[type="submit"]').forEach(b => {
+                if (b !== submitter) b.disabled = true;
+            });
+        });
+    });
+
+    // --- Privacy-Safe Client JS Error Reporting (no PHI, tokens, or query strings) ---
+    let errCount = 0;
+    function reportClientError(message) {
+        if (errCount >= 3) return;
+        errCount++;
+        const page = (window.location.pathname || '/').slice(0, 48);
+        const cleanMsg = String(message || 'JS Error').slice(0, 220);
+        fetch('api/track_error.php', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ message: cleanMsg, page }),
+            keepalive: true,
+        }).catch(() => {});
+    }
+    window.addEventListener('error', (e) => {
+        if (e && e.message) reportClientError(e.message);
+    });
+    window.addEventListener('unhandledrejection', (e) => {
+        const msg = e && e.reason ? (e.reason.message || String(e.reason)) : 'Unhandled promise rejection';
+        reportClientError(msg);
+    });
+
+    // --- Optional Privacy-Friendly Analytics Consent (Plausible / Umami) ---
+    function loadExternalAnalytics(cfg) {
+        if (!cfg || !cfg.script_url || document.getElementById('bp-ext-analytics')) return;
+        const s = document.createElement('script');
+        s.id = 'bp-ext-analytics';
+        s.defer = true;
+        s.src = cfg.script_url;
+        if (cfg.provider === 'plausible' && cfg.domain) {
+            s.setAttribute('data-domain', cfg.domain);
+        } else if (cfg.provider === 'umami' && cfg.website_id) {
+            s.setAttribute('data-website-id', cfg.website_id);
+        }
+        document.head.appendChild(s);
+    }
+    if (window.BP_ANALYTICS) {
+        const consent = localStorage.getItem('bp_analytics_consent');
+        const banner = document.getElementById('bp-consent-banner');
+        if (consent === 'granted') {
+            loadExternalAnalytics(window.BP_ANALYTICS);
+        } else if (consent !== 'denied' && banner) {
+            banner.classList.remove('hidden');
+            document.getElementById('bp-consent-accept')?.addEventListener('click', () => {
+                localStorage.setItem('bp_analytics_consent', 'granted');
+                banner.classList.add('hidden');
+                loadExternalAnalytics(window.BP_ANALYTICS);
+            });
+            document.getElementById('bp-consent-decline')?.addEventListener('click', () => {
+                localStorage.setItem('bp_analytics_consent', 'denied');
+                banner.classList.add('hidden');
+            });
+        }
     }
 
     function escapeHtml(str) {

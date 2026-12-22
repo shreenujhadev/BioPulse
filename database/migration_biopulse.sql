@@ -113,3 +113,63 @@ CREATE TABLE IF NOT EXISTS `api_rate_limits` (
 
 -- Note: Existing out-of-scope tables from earlier iterations (if present) are
 -- intentionally NOT dropped automatically to preserve historical user data.
+
+
+-- ============================================================================
+-- Production Readiness Upgrade (Non-destructive; preserves all existing data)
+-- ============================================================================
+ALTER TABLE `users`
+  ADD COLUMN IF NOT EXISTS `email_verified_at` datetime DEFAULT NULL AFTER `email`,
+  ADD COLUMN IF NOT EXISTS `onboarding_completed_at` datetime DEFAULT NULL AFTER `medical_notes_flag`,
+  ADD COLUMN IF NOT EXISTS `terms_accepted_at` datetime DEFAULT NULL AFTER `onboarding_completed_at`,
+  ADD COLUMN IF NOT EXISTS `last_login_at` datetime DEFAULT NULL AFTER `terms_accepted_at`;
+
+UPDATE `users` SET `onboarding_completed_at` = NOW() WHERE `onboarding_completed_at` IS NULL;
+
+ALTER TABLE `health_assessments`
+  ADD COLUMN IF NOT EXISTS `recorded_date` date DEFAULT NULL AFTER `user_id`;
+
+CREATE TABLE IF NOT EXISTS `auth_tokens` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `user_id` int(11) NOT NULL,
+  `purpose` enum('email_verify','password_reset') NOT NULL,
+  `token_hash` char(64) NOT NULL,
+  `expires_at` datetime NOT NULL,
+  `used_at` datetime DEFAULT NULL,
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uniq_token_hash` (`token_hash`),
+  KEY `idx_at_user_purpose` (`user_id`, `purpose`, `created_at`),
+  CONSTRAINT `fk_at_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+CREATE TABLE IF NOT EXISTS `login_attempts` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `ip_hash` char(64) NOT NULL,
+  `identifier` varchar(160) NOT NULL,
+  `succeeded` tinyint(1) NOT NULL DEFAULT 0,
+  `attempted_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  PRIMARY KEY (`id`),
+  KEY `idx_la_ip_time` (`ip_hash`, `attempted_at`),
+  KEY `idx_la_id_time` (`identifier`, `attempted_at`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+CREATE TABLE IF NOT EXISTS `analytics_events` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `event_name` varchar(50) NOT NULL,
+  `meta_json` varchar(500) DEFAULT NULL,
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  PRIMARY KEY (`id`),
+  KEY `idx_ae_event_time` (`event_name`, `created_at`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+CREATE TABLE IF NOT EXISTS `security_audit_logs` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `user_id` int(11) DEFAULT NULL,
+  `event_type` varchar(60) NOT NULL,
+  `ip_hash` char(64) DEFAULT NULL,
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  PRIMARY KEY (`id`),
+  KEY `idx_sal_user_time` (`user_id`, `created_at`),
+  KEY `idx_sal_event_time` (`event_type`, `created_at`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;

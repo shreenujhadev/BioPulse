@@ -116,15 +116,38 @@ function bp_render_header(string $title, string $active = 'dashboard', array $op
 }
 
 function bp_render_footer(): void {
+    $ac = function_exists('bp_analytics_config') ? bp_analytics_config() : ['enabled' => false];
     ?>
             <footer class="app-footer">
                 <p><strong>BioPulse</strong> — Informational health &amp; wellness platform. Values shown are general estimates, not clinical diagnoses. Always consult a qualified healthcare professional for medical advice.</p>
-                <p class="footer-meta">&copy; <?= date('Y') ?> BioPulse.</p>
+                <p class="footer-meta">
+                    &copy; <?= date('Y') ?> BioPulse.
+                    &middot; <a href="privacy.php">Privacy Policy</a>
+                    &middot; <a href="terms.php">Terms of Service</a>
+                    &middot; <a href="disclaimer.php">Health Disclaimer</a>
+                </p>
             </footer>
         </main>
     </div>
 </div>
 <div class="toast-container" id="toast-container" aria-live="polite"></div>
+<?php if (!empty($ac['enabled'])): ?>
+<div class="consent-banner hidden" id="bp-consent-banner" role="dialog" aria-label="Analytics consent">
+    <span>Allow privacy-friendly, cookieless usage analytics (no health data or personal info is ever shared)?</span>
+    <div style="display:flex; gap:8px; flex-shrink:0;">
+        <button type="button" class="btn btn-primary btn-sm" id="bp-consent-accept">Allow</button>
+        <button type="button" class="btn btn-ghost btn-sm" id="bp-consent-decline">Decline</button>
+    </div>
+</div>
+<script>
+window.BP_ANALYTICS = <?= json_encode([
+    'provider' => $ac['provider'],
+    'script_url' => $ac['script_url'],
+    'domain' => $ac['domain'],
+    'website_id' => $ac['website_id'],
+], JSON_UNESCAPED_SLASHES) ?>;
+</script>
+<?php endif; ?>
 <script src="assets/js/app.js"></script>
 </body>
 </html>

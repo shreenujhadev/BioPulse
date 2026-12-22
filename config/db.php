@@ -19,16 +19,22 @@ if ($conn->connect_error) {
         $isApi = strpos($_SERVER['REQUEST_URI'] ?? '', '/api/') !== false;
         if ($isApi) {
             http_response_code(503);
-            header('Content-Type: application/json');
+            header('Content-Type: application/json; charset=utf-8');
             echo json_encode([
                 'status' => 'error',
-                'message' => 'Database service is currently unavailable. Please verify MySQL is running.'
+                'message' => 'Database service is currently unavailable. Please try again shortly.'
             ]);
+            exit;
+        }
+        $bpErrorCode = 503;
+        $errFile = __DIR__ . '/../error.php';
+        if (file_exists($errFile)) {
+            require $errFile;
             exit;
         }
         http_response_code(503);
     }
-    die('BioPulse could not connect to the database. Ensure MySQL is running and check config/db.php.');
+    exit('BioPulse could not connect to the database. Please try again shortly.');
 }
 
 $conn->set_charset('utf8mb4');

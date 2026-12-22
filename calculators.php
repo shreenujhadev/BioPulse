@@ -4,7 +4,7 @@ require_once __DIR__ . '/config/db.php';
 require_once __DIR__ . '/includes/health.php';
 require_once __DIR__ . '/includes/layout.php';
 
-bp_require_auth_page();
+bp_require_auth_page($conn);
 $userId = (int)$_SESSION['user_id'];
 $user = bp_current_user($conn, $userId);
 $units = $user['preferred_units'] ?? 'metric';
@@ -99,13 +99,20 @@ bp_render_header('Health Calculators', 'calculators', ['units' => $units]);
             </div>
         </div>
 
-        <div class="form-group">
-            <label class="form-label" for="c-activity">Activity Level (for TDEE)</label>
-            <select id="c-activity">
-                <?php foreach (BP_ACTIVITY_MULTIPLIERS as $k => $info): ?>
-                <option value="<?= bp_e($k) ?>" <?= ($user['activity_level'] ?? 'moderate') === $k ? 'selected' : '' ?>><?= bp_e($info['label']) ?></option>
-                <?php endforeach; ?>
-            </select>
+        <div class="form-row">
+            <div class="form-group">
+                <label class="form-label" for="c-activity">Activity Level (for TDEE)</label>
+                <select id="c-activity">
+                    <?php foreach (BP_ACTIVITY_MULTIPLIERS as $k => $info): ?>
+                    <option value="<?= bp_e($k) ?>" <?= ($user['activity_level'] ?? 'moderate') === $k ? 'selected' : '' ?>><?= bp_e($info['label']) ?></option>
+                    <?php endforeach; ?>
+                </select>
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="c-date">Assessment Date</label>
+                <input type="date" id="c-date" min="1900-01-01" max="<?= bp_e(date('Y-m-d')) ?>" value="<?= bp_e(date('Y-m-d')) ?>">
+                <div class="tiny muted mt-1">Past or today only (no future dates).</div>
+            </div>
         </div>
 
         <div class="alert alert-error hidden mb-2" id="calc-error-box" role="alert"></div>
@@ -285,6 +292,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const errBox = document.getElementById('calc-error-box');
         errBox.classList.add('hidden');
         errBox.textContent = '';
+        document.querySelectorAll('#bp-calc-form .input-error').forEach(el => el.classList.remove('input-error'));
         btn.disabled = true;
         btn.innerHTML = '<span class="spinner"></span> Calculating...';
 
@@ -294,6 +302,8 @@ document.addEventListener('DOMContentLoaded', () => {
             age: document.getElementById('c-age').value,
             sex: document.getElementById('c-sex').value,
             activity_level: document.getElementById('c-activity').value,
+            recorded_date: document.getElementById('c-date').value,
+            units: window.BioPulse.getUnits(),
         };
 
         try {
@@ -302,6 +312,20 @@ document.addEventListener('DOMContentLoaded', () => {
                 const msg = res.message || 'Calculation failed.';
                 errBox.textContent = msg;
                 errBox.classList.remove('hidden');
+                if (res.errors) {
+                    const fieldMap = {
+                        weight: window.BioPulse.getUnits() === 'imperial' ? 'w-lbs' : 'w-kg',
+                        height: window.BioPulse.getUnits() === 'imperial' ? 'h-ft' : 'h-cm',
+                        waist: 'c-waist',
+                        hip: 'c-hip',
+                        age: 'c-age',
+                        recorded_date: 'c-date',
+                    };
+                    Object.keys(res.errors).forEach(k => {
+                        const target = document.getElementById(fieldMap[k]);
+                        if (target) target.classList.add('input-error');
+                    });
+                }
                 window.BioPulse.toast(msg, 'error');
             } else {
                 const m = res.metrics;

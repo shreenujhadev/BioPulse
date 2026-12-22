@@ -2,83 +2,214 @@
 require_once __DIR__ . '/includes/bootstrap.php';
 require_once __DIR__ . '/config/db.php';
 require_once __DIR__ . '/includes/health.php';
+require_once __DIR__ . '/includes/security.php';
+require_once __DIR__ . '/includes/mailer.php';
 require_once __DIR__ . '/includes/layout.php';
 
-bp_require_auth_page();
+bp_require_auth_page($conn);
 $userId = (int)$_SESSION['user_id'];
 $user = bp_current_user($conn, $userId);
 
 $msg = '';
 $msgType = 'success';
+$fieldErrors = [];
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (!bp_verify_csrf($_POST['csrf_token'] ?? '')) {
-        $msg = 'Invalid security token. Please try again.';
+        $msg = 'Invalid security token. Please refresh and try again.';
         $msgType = 'error';
-    } elseif (($_POST['form_type'] ?? '') === 'password') {
-        $current = (string)($_POST['current_password'] ?? '');
-        $newPw   = (string)($_POST['new_password'] ?? '');
-        $confirm = (string)($_POST['confirm_password'] ?? '');
-        if (strlen($newPw) < 8) {
-            $msg = 'New password must be at least 8 characters.';
-            $msgType = 'error';
-        } elseif ($newPw !== $confirm) {
-            $msg = 'New passwords do not match.';
-            $msgType = 'error';
-        } else {
-            $st = $conn->prepare("SELECT password FROM users WHERE id = ? LIMIT 1");
-            $st->bind_param('i', $userId);
-            $st->execute();
-            $hash = $st->get_result()->fetch_assoc()['password'] ?? '';
-            $st->close();
-            if (!password_verify($current, $hash)) {
-                $msg = 'Current password is incorrect.';
-                $msgType = 'error';
-            } else {
-                $newHash = password_hash($newPw, PASSWORD_DEFAULT);
-                $up = $conn->prepare("UPDATE users SET password = ? WHERE id = ?");
-                $up->bind_param('si', $newHash, $userId);
-                $up->execute();
-                $up->close();
-                $msg = 'Password updated successfully.';
-            }
-        }
     } else {
-        $fullName = trim((string)($_POST['full_name'] ?? ''));
-        $email    = trim((string)($_POST['email'] ?? ''));
-        $ageRaw   = trim((string)($_POST['age'] ?? ''));
-        $age      = ($ageRaw === '') ? null : (int)$ageRaw;
-        $sex      = in_array($_POST['sex'] ?? '', ['male', 'female', 'other'], true) ? $_POST['sex'] : null;
-        $activity = array_key_exists($_POST['activity_level'] ?? '', BP_ACTIVITY_MULTIPLIERS) ? $_POST['activity_level'] : 'moderate';
-        $units    = in_array($_POST['preferred_units'] ?? '', ['metric', 'imperial'], true) ? $_POST['preferred_units'] : 'metric';
-        $isPreg   = !empty($_POST['is_pregnant_or_postpartum']) ? 1 : 0;
-        $medFlag  = !empty($_POST['medical_notes_flag']) ? 1 : 0;
+        $formType = $_POST['form_type'] ?? 'profile';
 
-        if ($email !== '' && !filter_var($email, FILTER_VALIDATE_EMAIL)) {
-            $msg = 'Please enter a valid email address.';
-            $msgType = 'error';
-        } elseif ($age !== null && ($age < 5 || $age > 110)) {
-            $msg = 'Age must be between 5 and 110.';
-            $msgType = 'error';
-        } else {
-            $emailVal = $email !== '' ? $email : null;
-            $nameVal  = $fullName !== '' ? $fullName : null;
-            $st = @$conn->prepare("UPDATE users SET full_name=?, email=?, age=?, sex=?, activity_level=?, preferred_units=?, is_pregnant_or_postpartum=?, medical_notes_flag=? WHERE id=?");
-            if ($st) {
-                $st->bind_param('ssisssiii', $nameVal, $emailVal, $age, $sex, $activity, $units, $isPreg, $medFlag, $userId);
-                if ($st->execute()) {
-                    $_SESSION['preferred_units'] = $units;
-                    $msg = 'Profile and preferences saved.';
+        if ($formType === 'password') {
+            $current = (string)($_POST['current_password'] ?? '');
+            $newPw   = (string)($_POST['new_password'] ?? '');
+            $confirm = (string)($_POST['confirm_password'] ?? '');
+
+            $pwErr = bp_validate_password($newPw);
+            if ($current === '') {
+                $fieldErrors['current_password'] = 'Please enter your current password.';
+            }
+            if ($pwErr !== null) {
+                $fieldErrors['new_password'] = $pwErr;
+            }
+            if ($newPw !== $confirm) {
+                $fieldErrors['confirm_password'] = 'New passwords do not match.';
+            }
+
+            if (empty($fieldErrors)) {
+                $st = $conn->prepare("SELECT password FROM users WHERE id = ? LIMIT 1");
+                $st->bind_param('i', $userId);
+                $st->execute();
+                $hash = $st->get_result()->fetch_assoc()['password'] ?? '';
+                $st->close();
+
+                if (!password_verify($current, $hash)) {
+                    $fieldErrors['current_password'] = 'Current password is incorrect.';
+                    $msg = 'Could not update password.';
+                    $msgType = 'error';
+                } elseif (password_verify($newPw, $hash)) {
+                    $fieldErrors['new_password'] = 'Please choose a password different from your current one.';
+                    $msg = 'Could not update password.';
+                    $msgType = 'error';
                 } else {
-                    $msg = ($st->errno === 1062) ? 'That email is already used by another account.' : 'Could not save profile changes.';
+                    $newHash = password_hash($newPw, PASSWORD_DEFAULT);
+                    $up = $conn->prepare("UPDATE users SET password = ? WHERE id = ?");
+                    $up->bind_param('si', $newHash, $userId);
+                    $up->execute();
+                    $up->close();
+
+                    session_regenerate_id(true);
+                    bp_audit_log($conn, $userId, 'password_changed');
+                    bp_track_event($conn, 'password_changed');
+                    $msg = 'Password updated successfully.';
+                }
+            } else {
+                $msg = 'Please fix the password fields below.';
+                $msgType = 'error';
+            }
+        } elseif ($formType === 'delete_account') {
+            $delPassword = (string)($_POST['delete_password'] ?? '');
+            $delConfirm  = trim((string)($_POST['delete_confirm'] ?? ''));
+            $delAck      = !empty($_POST['delete_ack']);
+
+            if ($delConfirm !== 'DELETE') {
+                $fieldErrors['delete_confirm'] = 'Please type DELETE in capital letters to confirm.';
+            }
+            if (!$delAck) {
+                $fieldErrors['delete_ack'] = 'Please check the box confirming permanent deletion.';
+            }
+            if ($delPassword === '') {
+                $fieldErrors['delete_password'] = 'Please enter your current password to confirm.';
+            }
+
+            if (empty($fieldErrors)) {
+                $st = $conn->prepare("SELECT password FROM users WHERE id = ? LIMIT 1");
+                $st->bind_param('i', $userId);
+                $st->execute();
+                $hash = $st->get_result()->fetch_assoc()['password'] ?? '';
+                $st->close();
+
+                if (!password_verify($delPassword, $hash)) {
+                    $fieldErrors['delete_password'] = 'Incorrect password. Account was not deleted.';
+                    $msg = 'Reauthentication failed. Your account was not deleted.';
+                    $msgType = 'error';
+                } else {
+                    $conn->begin_transaction();
+                    try {
+                        // Cascade deletes all user health_assessments, bmi_records, meal_plans, api_rate_limits, auth_tokens
+                        $del = $conn->prepare("DELETE FROM users WHERE id = ?");
+                        $del->bind_param('i', $userId);
+                        $del->execute();
+                        $deletedRows = $del->affected_rows;
+                        $del->close();
+
+                        if ($deletedRows !== 1) {
+                            throw new RuntimeException('Account deletion failed.');
+                        }
+
+                        // Anonymized audit & analytics record (no user_id, no PII)
+                        bp_audit_log($conn, null, 'account_deleted');
+                        bp_track_event($conn, 'account_deleted');
+                        $conn->commit();
+
+                        bp_destroy_session();
+                        header('Location: login.php?deleted=1');
+                        exit;
+                    } catch (Throwable $e) {
+                        $conn->rollback();
+                        error_log('BioPulse account deletion failed: ' . bp_scrub_sensitive($e->getMessage()));
+                        $msg = 'Could not delete your account right now. Please try again.';
+                        $msgType = 'error';
+                    }
+                }
+            } else {
+                $msg = 'Account deletion requires confirmation and your current password.';
+                $msgType = 'error';
+            }
+        } else {
+            $fullName = trim((string)($_POST['full_name'] ?? ''));
+            $email    = strtolower(trim((string)($_POST['email'] ?? '')));
+            $ageRaw   = trim((string)($_POST['age'] ?? ''));
+            $age      = ($ageRaw === '') ? null : (int)$ageRaw;
+            $sex      = in_array($_POST['sex'] ?? '', ['male', 'female', 'other'], true) ? $_POST['sex'] : null;
+            $activity = array_key_exists($_POST['activity_level'] ?? '', BP_ACTIVITY_MULTIPLIERS) ? $_POST['activity_level'] : 'moderate';
+            $units    = in_array($_POST['preferred_units'] ?? '', ['metric', 'imperial'], true) ? $_POST['preferred_units'] : 'metric';
+            $isPreg   = !empty($_POST['is_pregnant_or_postpartum']) ? 1 : 0;
+            $medFlag  = !empty($_POST['medical_notes_flag']) ? 1 : 0;
+
+            if (strlen($fullName) > 100) {
+                $fieldErrors['full_name'] = 'Full name must be 100 characters or fewer.';
+            }
+            if ($email !== '' && (strlen($email) > 160 || !filter_var($email, FILTER_VALIDATE_EMAIL))) {
+                $fieldErrors['email'] = 'Please enter a valid email address.';
+            }
+            if ($age !== null && ($age < 5 || $age > 110)) {
+                $fieldErrors['age'] = 'Age must be between 5 and 110 years.';
+            }
+
+            if (empty($fieldErrors)) {
+                $emailVal = $email !== '' ? $email : null;
+                $nameVal  = $fullName !== '' ? $fullName : null;
+                $emailChanged = ($emailVal !== ($user['email'] !== null ? strtolower($user['email']) : null));
+
+                if ($emailChanged && bp_user_exists_in_db($conn, $userId)) {
+                    $st = @$conn->prepare(
+                        "UPDATE users SET full_name=?, email=?, email_verified_at=NULL, age=?, sex=?, activity_level=?, preferred_units=?, is_pregnant_or_postpartum=?, medical_notes_flag=? WHERE id=?"
+                    );
+                } else {
+                    $st = @$conn->prepare(
+                        "UPDATE users SET full_name=?, email=?, age=?, sex=?, activity_level=?, preferred_units=?, is_pregnant_or_postpartum=?, medical_notes_flag=? WHERE id=?"
+                    );
+                }
+                if ($st) {
+                    $st->bind_param('ssisssiii', $nameVal, $emailVal, $age, $sex, $activity, $units, $isPreg, $medFlag, $userId);
+                    if ($st->execute()) {
+                        $_SESSION['preferred_units'] = $units;
+                        $msg = 'Profile and preferences saved.';
+                        if ($emailChanged && $emailVal !== null) {
+                            $token = bp_create_auth_token($conn, $userId, 'email_verify', 1440);
+                            if ($token !== null) {
+                                $verifyUrl = bp_base_url() . '/verify-email.php?token=' . urlencode($token);
+                                $tpl = bp_email_template(
+                                    'Verify your new BioPulse email',
+                                    'You updated your email address on BioPulse. Please confirm this new address.',
+                                    'Verify Email Address',
+                                    $verifyUrl,
+                                    'This link expires in 24 hours and can only be used once.'
+                                );
+                                $mr = bp_send_mail($emailVal, 'Verify your new BioPulse email address', $tpl['html'], $tpl['text']);
+                                if ($mr['ok']) {
+                                    $msg = 'Profile saved! A verification link has been sent to your new email address.';
+                                } else {
+                                    $msg = 'Profile saved. Your new email is marked unverified until email delivery is completed.';
+                                    $msgType = 'warning';
+                                }
+                            }
+                        }
+                    } else {
+                        $msg = ($st->errno === 1062) ? 'That email is already used by another account.' : 'Could not save profile changes.';
+                        $msgType = 'error';
+                    }
+                    $st->close();
+                } else {
+                    $msg = 'Please run database migration to enable extended profile settings.';
                     $msgType = 'error';
                 }
-                $st->close();
+                $user = bp_current_user($conn, $userId);
             } else {
-                $msg = 'Please import database/migration_biopulse.sql to enable extended profile settings.';
+                // Preserve valid user inputs on validation error
+                $user['full_name'] = $fullName;
+                $user['email'] = $email;
+                $user['age'] = $ageRaw;
+                $user['sex'] = $sex;
+                $user['activity_level'] = $activity;
+                $user['preferred_units'] = $units;
+                $user['is_pregnant_or_postpartum'] = $isPreg;
+                $user['medical_notes_flag'] = $medFlag;
+                $msg = 'Please fix the highlighted fields below.';
                 $msgType = 'error';
             }
-            $user = bp_current_user($conn, $userId);
         }
     }
 }
@@ -88,16 +219,16 @@ bp_render_header('Profile & Settings', 'profile', ['units' => $user['preferred_u
 <div class="page-header">
     <div>
         <h1>Profile &amp; Settings</h1>
-        <p>Manage your personal information, password, measurement units, appearance, and safety context.</p>
+        <p>Manage your personal details, email verification, password, units, safety context, and account deletion.</p>
     </div>
 </div>
 
 <?php if ($msg): ?>
-<div class="alert alert-<?= bp_e($msgType) ?>"><?= bp_e($msg) ?></div>
+<div class="alert alert-<?= bp_e($msgType) ?>" role="<?= $msgType === 'error' ? 'alert' : 'status' ?>"><?= bp_e($msg) ?></div>
 <?php endif; ?>
 
 <div class="grid-asymmetric">
-    <form method="POST" action="profile.php" class="panel">
+    <form method="POST" action="profile.php" class="panel" data-loading-form novalidate>
         <input type="hidden" name="csrf_token" value="<?= bp_e(bp_csrf_token()) ?>">
         <input type="hidden" name="form_type" value="profile">
         <h2 class="panel-title mb-2">Personal Information</h2>
@@ -108,17 +239,29 @@ bp_render_header('Profile & Settings', 'profile', ['units' => $user['preferred_u
             </div>
             <div class="form-group">
                 <label class="form-label" for="p-name">Full Name</label>
-                <input type="text" id="p-name" name="full_name" value="<?= bp_e($user['full_name'] ?? '') ?>" maxlength="100">
+                <input type="text" id="p-name" name="full_name" value="<?= bp_e($user['full_name'] ?? '') ?>" maxlength="100" class="<?= isset($fieldErrors['full_name']) ? 'input-error' : '' ?>">
+                <?php if (isset($fieldErrors['full_name'])): ?><div class="field-error"><?= bp_e($fieldErrors['full_name']) ?></div><?php endif; ?>
             </div>
         </div>
         <div class="form-group">
-            <label class="form-label" for="p-email">Email Address (optional)</label>
-            <input type="email" id="p-email" name="email" value="<?= bp_e($user['email'] ?? '') ?>" maxlength="160">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+                <label class="form-label mb-0" for="p-email">Email Address</label>
+                <?php if (!empty($user['email'])): ?>
+                    <?php if (!empty($user['email_verified_at'])): ?>
+                        <span class="badge badge-normal">Verified</span>
+                    <?php else: ?>
+                        <a href="verify-email.php?pending=1" class="badge badge-over">Unverified — Verify</a>
+                    <?php endif; ?>
+                <?php endif; ?>
+            </div>
+            <input type="email" id="p-email" name="email" value="<?= bp_e($user['email'] ?? '') ?>" maxlength="160" class="<?= isset($fieldErrors['email']) ? 'input-error' : '' ?>">
+            <?php if (isset($fieldErrors['email'])): ?><div class="field-error"><?= bp_e($fieldErrors['email']) ?></div><?php endif; ?>
         </div>
         <div class="form-row-3">
             <div class="form-group">
                 <label class="form-label" for="p-age">Age (years)</label>
-                <input type="number" id="p-age" name="age" min="5" max="110" value="<?= bp_e($user['age'] ?? '') ?>">
+                <input type="number" id="p-age" name="age" min="5" max="110" value="<?= bp_e($user['age'] ?? '') ?>" class="<?= isset($fieldErrors['age']) ? 'input-error' : '' ?>">
+                <?php if (isset($fieldErrors['age'])): ?><div class="field-error"><?= bp_e($fieldErrors['age']) ?></div><?php endif; ?>
             </div>
             <div class="form-group">
                 <label class="form-label" for="p-sex">Sex (for BMR/WHR)</label>
@@ -159,38 +302,72 @@ bp_render_header('Profile & Settings', 'profile', ['units' => $user['preferred_u
             </label>
         </div>
 
-        <button type="submit" class="btn btn-primary mt-3">Save Profile &amp; Settings</button>
+        <button type="submit" class="btn btn-primary mt-3" data-loading-text="Saving...">Save Profile &amp; Settings</button>
     </form>
 
     <div class="stack">
-        <form method="POST" action="profile.php" class="panel">
+        <form method="POST" action="profile.php" class="panel" data-loading-form novalidate>
             <input type="hidden" name="csrf_token" value="<?= bp_e(bp_csrf_token()) ?>">
             <input type="hidden" name="form_type" value="password">
             <h2 class="panel-title mb-2">Change Password</h2>
             <div class="form-group">
                 <label class="form-label" for="pw-cur">Current Password</label>
-                <input type="password" id="pw-cur" name="current_password" required autocomplete="current-password">
+                <input type="password" id="pw-cur" name="current_password" required autocomplete="current-password" class="<?= isset($fieldErrors['current_password']) ? 'input-error' : '' ?>">
+                <?php if (isset($fieldErrors['current_password'])): ?><div class="field-error"><?= bp_e($fieldErrors['current_password']) ?></div><?php endif; ?>
             </div>
             <div class="form-group">
-                <label class="form-label" for="pw-new">New Password (min 8 chars)</label>
-                <input type="password" id="pw-new" name="new_password" minlength="8" required autocomplete="new-password">
+                <label class="form-label" for="pw-new">New Password (8+ chars, A-Z, a-z, 0-9)</label>
+                <input type="password" id="pw-new" name="new_password" minlength="8" maxlength="72" required autocomplete="new-password" class="<?= isset($fieldErrors['new_password']) ? 'input-error' : '' ?>">
+                <?php if (isset($fieldErrors['new_password'])): ?><div class="field-error"><?= bp_e($fieldErrors['new_password']) ?></div><?php endif; ?>
             </div>
             <div class="form-group">
                 <label class="form-label" for="pw-cnf">Confirm New Password</label>
-                <input type="password" id="pw-cnf" name="confirm_password" minlength="8" required autocomplete="new-password">
+                <input type="password" id="pw-cnf" name="confirm_password" minlength="8" maxlength="72" required autocomplete="new-password" class="<?= isset($fieldErrors['confirm_password']) ? 'input-error' : '' ?>">
+                <?php if (isset($fieldErrors['confirm_password'])): ?><div class="field-error"><?= bp_e($fieldErrors['confirm_password']) ?></div><?php endif; ?>
             </div>
-            <button type="submit" class="btn btn-secondary btn-block">Update Password</button>
+            <button type="submit" class="btn btn-secondary btn-block" data-loading-text="Updating...">Update Password</button>
         </form>
 
         <div class="panel">
-            <h2 class="panel-title mb-1">Appearance &amp; Account</h2>
-            <p class="small muted mb-2">Switch between light and dark themes or manage your exported PDF report.</p>
+            <h2 class="panel-title mb-1">Appearance &amp; Quick Links</h2>
+            <p class="small muted mb-2">Switch between light and dark themes or export your PDF report before making account changes.</p>
             <div style="display:flex; gap:10px; flex-wrap:wrap;">
                 <button type="button" class="btn btn-secondary btn-sm theme-toggle-btn" style="width:auto; padding:6px 14px;">🌙</button>
                 <a href="reports.php" class="btn btn-ghost btn-sm">My PDF Report</a>
-                <a href="logout.php" class="btn btn-danger btn-sm">Sign Out</a>
+                <a href="logout.php" class="btn btn-ghost btn-sm">Sign Out</a>
             </div>
         </div>
+
+        <form method="POST" action="profile.php" class="panel danger-panel" id="delete-account-form" data-loading-form novalidate>
+            <input type="hidden" name="csrf_token" value="<?= bp_e(bp_csrf_token()) ?>">
+            <input type="hidden" name="form_type" value="delete_account">
+            <h2 class="panel-title" style="color:var(--danger);">Delete Account</h2>
+            <p class="tiny muted mt-1 mb-2">Permanently deletes your account and all associated health assessments, BMI records, saved meal plans, and verification tokens. This cannot be undone.</p>
+            <div class="form-group">
+                <label class="form-label" for="del-pw">Confirm Current Password</label>
+                <input type="password" id="del-pw" name="delete_password" required autocomplete="current-password" class="<?= isset($fieldErrors['delete_password']) ? 'input-error' : '' ?>">
+                <?php if (isset($fieldErrors['delete_password'])): ?><div class="field-error"><?= bp_e($fieldErrors['delete_password']) ?></div><?php endif; ?>
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="del-cnf">Type <code>DELETE</code> to confirm</label>
+                <input type="text" id="del-cnf" name="delete_confirm" placeholder="DELETE" autocomplete="off" required class="<?= isset($fieldErrors['delete_confirm']) ? 'input-error' : '' ?>">
+                <?php if (isset($fieldErrors['delete_confirm'])): ?><div class="field-error"><?= bp_e($fieldErrors['delete_confirm']) ?></div><?php endif; ?>
+            </div>
+            <label class="checkbox-row mb-2">
+                <input type="checkbox" name="delete_ack" value="1" required>
+                <span class="tiny">I understand my account and personal health records will be permanently erased.</span>
+            </label>
+            <?php if (isset($fieldErrors['delete_ack'])): ?><div class="field-error mb-2"><?= bp_e($fieldErrors['delete_ack']) ?></div><?php endif; ?>
+            <button type="submit" class="btn btn-danger btn-block" data-loading-text="Deleting account...">Permanently Delete Account</button>
+        </form>
     </div>
 </div>
+<script>
+document.getElementById('delete-account-form')?.addEventListener('submit', (e) => {
+    if (!confirm('Are you completely sure? Your BioPulse account and all saved health records will be permanently deleted.')) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+    }
+});
+</script>
 <?php bp_render_footer(); ?>
