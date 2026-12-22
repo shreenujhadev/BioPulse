@@ -2,11 +2,13 @@
 // config/db.php — BioPulse database connection (MySQLi, prepared-statement safe)
 
 $__bp_env = file_exists(__DIR__ . '/env.php') ? require __DIR__ . '/env.php' : [];
-$host = $__bp_env['DB_HOST'] ?? (getenv('DB_HOST') ?: 'localhost');
-$port = (int)($__bp_env['DB_PORT'] ?? (getenv('DB_PORT') ?: 3306));
-$db   = $__bp_env['DB_NAME'] ?? (getenv('DB_NAME') ?: 'biopulse');
-$user = $__bp_env['DB_USER'] ?? (getenv('DB_USER') ?: 'root');
-$pass = array_key_exists('DB_PASS', $__bp_env) ? $__bp_env['DB_PASS'] : (getenv('DB_PASS') ?: '');
+$host = $__bp_env['DB_HOST'] ?? (getenv('DB_HOST') ?: (getenv('MYSQLHOST') ?: 'localhost'));
+$port = (int)($__bp_env['DB_PORT'] ?? (getenv('DB_PORT') ?: (getenv('MYSQLPORT') ?: 3306)));
+$db   = $__bp_env['DB_NAME'] ?? (getenv('DB_NAME') ?: (getenv('MYSQLDATABASE') ?: 'biopulse'));
+$user = $__bp_env['DB_USER'] ?? (getenv('DB_USER') ?: (getenv('MYSQLUSER') ?: 'root'));
+$pass = array_key_exists('DB_PASS', $__bp_env)
+    ? $__bp_env['DB_PASS']
+    : (getenv('DB_PASS') !== false ? getenv('DB_PASS') : (getenv('MYSQLPASSWORD') !== false ? getenv('MYSQLPASSWORD') : ''));
 
 mysqli_report(MYSQLI_REPORT_OFF);
 $conn = @new mysqli($host, $user, $pass, $db, $port);

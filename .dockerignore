@@ -1,0 +1,11 @@
+.git
+.gitignore
+.DS_Store
+Thumbs.db
+config/env.php
+.env
+biopulse_legacy_backup.sql
+BioPulse.mp4
+*.log
+*.bak
+vendor/
