@@ -6,9 +6,11 @@ window.BioPulse = (function () {
 
     // --- Theme Toggle ---
     function applyTheme(theme) {
-        const isDark = theme === 'dark';
+        const isDark = theme !== 'light';
         document.documentElement.classList.toggle('dark-mode', isDark);
         document.body.classList.toggle('dark-mode', isDark);
+        const themeMeta = document.getElementById('bp-theme-color');
+        if (themeMeta) themeMeta.setAttribute('content', isDark ? '#101C19' : '#F6F5EF');
         document.querySelectorAll('.theme-toggle-btn').forEach(btn => {
             btn.title = isDark ? 'Switch to light mode' : 'Switch to dark mode';
             btn.setAttribute('aria-pressed', isDark ? 'true' : 'false');
@@ -17,7 +19,8 @@ window.BioPulse = (function () {
         });
     }
 
-    const savedTheme = localStorage.getItem('bp_theme') || localStorage.getItem('theme') || 'light';
+    const storedTheme = localStorage.getItem('bp_theme') || localStorage.getItem('theme');
+    const savedTheme = storedTheme === 'light' ? 'light' : 'dark';
     applyTheme(savedTheme);
 
     document.querySelectorAll('.theme-toggle-btn').forEach(btn => {
@@ -43,6 +46,11 @@ window.BioPulse = (function () {
     if (openBtn) openBtn.addEventListener('click', () => setSidebar(true));
     if (closeBtn) closeBtn.addEventListener('click', () => setSidebar(false));
     if (backdrop) backdrop.addEventListener('click', () => setSidebar(false));
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && sidebar && sidebar.classList.contains('open')) {
+            setSidebar(false);
+        }
+    });
 
     // --- Unit Conversion (Metric kg/cm <-> Imperial lb/ft-in) ---
     function getUnits() {

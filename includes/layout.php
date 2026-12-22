@@ -21,10 +21,12 @@ function bp_theme_icons_svg(): string {
 function bp_render_public_start(string $title, string $actionsHtml = '', string $assetPrefix = ''): void {
     ?>
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="dark-mode">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="color-scheme" content="dark light">
+    <meta name="theme-color" content="#101C19" id="bp-theme-color">
     <title><?= bp_e($title) ?> — BioPulse</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -32,7 +34,12 @@ function bp_render_public_start(string $title, string $actionsHtml = '', string 
     <link rel="stylesheet" href="<?= bp_e($assetPrefix) ?>assets/css/style.css">
     <script>
       (function(){
-        if (localStorage.getItem('bp_theme') === 'dark' || localStorage.getItem('theme') === 'dark') {
+        var saved = localStorage.getItem('bp_theme') || localStorage.getItem('theme');
+        if (saved === 'light') {
+          document.documentElement.classList.remove('dark-mode');
+          var m = document.getElementById('bp-theme-color');
+          if (m) m.setAttribute('content', '#F6F5EF');
+        } else {
           document.documentElement.classList.add('dark-mode');
         }
       })();
@@ -81,10 +88,12 @@ function bp_render_header(string $title, string $active = 'dashboard', array $op
     $flash = bp_flash_get();
     ?>
 <!DOCTYPE html>
-<html lang="en" data-units="<?= bp_e($userUnits) ?>">
+<html lang="en" class="dark-mode" data-units="<?= bp_e($userUnits) ?>">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="color-scheme" content="dark light">
+    <meta name="theme-color" content="#101C19" id="bp-theme-color">
     <meta name="csrf-token" content="<?= bp_e($csrf) ?>">
     <title><?= bp_e($title) ?> — BioPulse</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -96,10 +105,15 @@ function bp_render_header(string $title, string $active = 'dashboard', array $op
     <?php endif; ?>
     <script>
       (function(){
-        if (localStorage.getItem('bp_theme') === 'dark' || localStorage.getItem('theme') === 'dark') {
+        var saved = localStorage.getItem('bp_theme') || localStorage.getItem('theme');
+        if (saved === 'light') {
+          document.documentElement.classList.remove('dark-mode');
+          var m = document.getElementById('bp-theme-color');
+          if (m) m.setAttribute('content', '#F6F5EF');
+        } else {
           document.documentElement.classList.add('dark-mode');
         }
-        const savedUnits = localStorage.getItem('bp_units');
+        var savedUnits = localStorage.getItem('bp_units');
         if (savedUnits === 'metric' || savedUnits === 'imperial') {
           document.documentElement.setAttribute('data-units', savedUnits);
         }
