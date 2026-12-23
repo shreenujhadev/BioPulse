@@ -113,19 +113,13 @@ function bp_render_header(string $title, string $active = 'dashboard', array $op
     $loadChartJs = !empty($options['charts']);
     $themeColor = $userTheme === 'light' ? '#F6F5EF' : '#101C19';
 
-    $navGroups = [
-        'Overview' => [
-            'dashboard'   => ['Dashboard', 'dashboard.php', 'M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0h6'],
-            'calculators' => ['Health Calculators', 'calculators.php', 'M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z'],
-            'progress'    => ['Progress Tracker', 'progress.php', 'M7 12l3-3 3 3 4-4M8 21l4-4 4 4M3 4h18M4 4h16v12a1 1 0 01-1 1H5a1 1 0 01-1-1V4z'],
-        ],
-        'Wellness' => [
-            'meal'        => ['AI Meal Planner', 'meal-planner.php', 'M12 6v6l4 2m6-2a10 10 0 11-20 0 10 10 0 0120 0z'],
-            'reports'     => ['PDF Reports', 'reports.php', 'M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z'],
-        ],
-        'Account' => [
-            'profile'     => ['Settings', 'profile.php', 'M12 15a3 3 0 100-6 3 3 0 000 6z M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 01-2.83 2.83l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06a1.65 1.65 0 00.33-1.82 1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06a1.65 1.65 0 001.82.33H9a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06a1.65 1.65 0 00-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z'],
-        ],
+    $navItems = [
+        'dashboard'   => ['Dashboard', 'dashboard.php', 'M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0h6'],
+        'calculators' => ['Health Calculators', 'calculators.php', 'M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z'],
+        'progress'    => ['Progress Tracker', 'progress.php', 'M7 12l3-3 3 3 4-4M8 21l4-4 4 4M3 4h18M4 4h16v12a1 1 0 01-1 1H5a1 1 0 01-1-1V4z'],
+        'meal'        => ['AI Meal Planner', 'meal-planner.php', 'M12 6v6l4 2m6-2a10 10 0 11-20 0 10 10 0 0120 0z'],
+        'reports'     => ['PDF Reports', 'reports.php', 'M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z'],
+        'profile'     => ['Settings', 'profile.php', 'M12 15a3 3 0 100-6 3 3 0 000 6z M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 01-2.83 2.83l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06a1.65 1.65 0 00.33-1.82 1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06a1.65 1.65 0 001.82.33H9a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06a1.65 1.65 0 00-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z'],
     ];
     $flash = bp_flash_get();
     ?>
@@ -172,16 +166,13 @@ function bp_render_header(string $title, string $active = 'dashboard', array $op
         </div>
 
         <nav class="sidebar-nav">
-            <?php foreach ($navGroups as $groupLabel => $items): ?>
-                <div class="sidebar-section-label"><?= bp_e($groupLabel) ?></div>
-                <?php foreach ($items as $key => [$label, $href, $path]): ?>
-                <a href="<?= bp_e($href) ?>" class="nav-item <?= $active === $key ? 'active' : '' ?>">
-                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                        <path d="<?= $path ?>"/>
-                    </svg>
-                    <span><?= bp_e($label) ?></span>
-                </a>
-                <?php endforeach; ?>
+            <?php foreach ($navItems as $key => [$label, $href, $path]): ?>
+            <a href="<?= bp_e($href) ?>" class="nav-item <?= $active === $key ? 'active' : '' ?>">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="<?= $path ?>"/>
+                </svg>
+                <span><?= bp_e($label) ?></span>
+            </a>
             <?php endforeach; ?>
         </nav>
 
