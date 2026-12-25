@@ -20,7 +20,9 @@ bp_render_header('PDF Reports', 'reports', ['units' => $units]);
         <p>Export a formatted BioPulse PDF summary with your measurements, progress history, wellness suggestions, and disclaimers.</p>
     </div>
     <?php if ($latest): ?>
-    <a href="api/report_pdf.php?units=<?= bp_e($units) ?>" id="download-pdf-btn" class="btn btn-primary">Download PDF Report</a>
+    <div class="page-header-actions">
+        <a href="api/report_pdf.php?units=<?= bp_e($units) ?>" id="download-pdf-btn" class="btn btn-primary">Download PDF Report</a>
+    </div>
     <?php endif; ?>
 </div>
 

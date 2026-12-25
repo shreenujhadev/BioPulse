@@ -126,7 +126,7 @@ bp_render_header('Health Calculators', 'calculators', ['user' => $user, 'units' 
                 <span class="badge badge-neutral" id="res-cat">Ready</span>
             </div>
 
-            <div class="grid-2 mb-2" style="gap:10px;">
+            <div class="grid-2 calc-primary-grid mb-2" style="gap:10px;">
                 <div class="meal-item">
                     <div class="meal-slot">1. BMI Score</div>
                     <div class="stat-value tabular" style="font-size:1.85rem;" id="res-bmi">--</div>
@@ -151,7 +151,7 @@ bp_render_header('Health Calculators', 'calculators', ['user' => $user, 'units' 
                 </div>
             </div>
 
-            <div class="grid-3 mt-2" style="gap:10px;">
+            <div class="grid-3 calc-secondary-grid mt-2" style="gap:10px;">
                 <div class="meal-item">
                     <div class="meal-slot">2. BMR</div>
                     <div class="meal-name" id="res-bmr">--</div>
@@ -366,6 +366,9 @@ document.addEventListener('DOMContentLoaded', () => {
                     sBox.classList.add('hidden');
                 }
                 window.BioPulse.toast('Assessment calculated and saved to your history.', 'success');
+                if (window.innerWidth <= 1024) {
+                    document.getElementById('calc-results').scrollIntoView({ behavior: 'smooth', block: 'start' });
+                }
             }
         } catch (err) {
             const msg = 'Network error while calculating.';

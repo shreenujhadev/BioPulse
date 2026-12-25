@@ -38,7 +38,7 @@ function bp_render_public_start(string $title, string $actionsHtml = '', string 
 <html lang="en" class="<?= bp_e($defaultClass) ?>" data-auth="0">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <meta name="color-scheme" content="dark light">
     <meta name="theme-color" content="<?= bp_e($themeColor) ?>" id="bp-theme-color">
     <link rel="icon" type="image/png" href="<?= bp_e($assetPrefix) ?>assets/img/favicon.png">
@@ -127,7 +127,7 @@ function bp_render_header(string $title, string $active = 'dashboard', array $op
 <html lang="en" class="<?= $userTheme === 'light' ? '' : 'dark-mode' ?>" data-theme="<?= bp_e($userTheme) ?>" data-units="<?= bp_e($userUnits) ?>" data-auth="1">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <meta name="color-scheme" content="dark light">
     <meta name="theme-color" content="<?= bp_e($themeColor) ?>" id="bp-theme-color">
     <meta name="csrf-token" content="<?= bp_e($csrf) ?>">
@@ -193,7 +193,7 @@ function bp_render_header(string $title, string $active = 'dashboard', array $op
     <div class="app-main">
         <header class="topbar">
             <div class="topbar-left">
-                <button type="button" class="icon-btn menu-toggle" id="menu-toggle" aria-label="Open navigation">
+                <button type="button" class="icon-btn menu-toggle" id="menu-toggle" aria-label="Open navigation" aria-controls="bp-sidebar" aria-expanded="false">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
                         <line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/>
                     </svg>

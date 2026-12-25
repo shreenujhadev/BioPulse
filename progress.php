@@ -25,7 +25,7 @@ bp_render_header('Progress Tracker', 'progress', ['charts' => true, 'units' => $
         <h1>Health History &amp; Progress Tracker</h1>
         <p>Compare historical assessments, visualize weight &amp; BMI changes, and manage individual records.</p>
     </div>
-    <div style="display:flex; gap:8px; flex-wrap:wrap;">
+    <div class="page-header-actions">
         <a href="api/report_pdf.php" class="btn btn-secondary btn-sm">Download PDF</a>
         <a href="calculators.php" class="btn btn-primary btn-sm">New Assessment</a>
     </div>
@@ -86,6 +86,7 @@ bp_render_header('Progress Tracker', 'progress', ['charts' => true, 'units' => $
     <div class="panel-header">
         <h2 class="panel-title">Saved Assessments (<?= count($records) ?>)</h2>
     </div>
+    <div class="table-scroll-hint" aria-hidden="true">Swipe sideways to view all columns &rarr;</div>
     <div class="table-wrap">
         <table class="data-table">
             <thead>

@@ -52,10 +52,22 @@ window.BioPulse = (function () {
         if (!sidebar || !backdrop) return;
         sidebar.classList.toggle('open', open);
         backdrop.classList.toggle('open', open);
+        document.body.classList.toggle('drawer-open', open);
+        if (openBtn) openBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
     }
     if (openBtn) openBtn.addEventListener('click', () => setSidebar(true));
     if (closeBtn) closeBtn.addEventListener('click', () => setSidebar(false));
     if (backdrop) backdrop.addEventListener('click', () => setSidebar(false));
+    if (sidebar) {
+        sidebar.querySelectorAll('.nav-item').forEach(link => {
+            link.addEventListener('click', () => setSidebar(false));
+        });
+    }
+    window.addEventListener('resize', () => {
+        if (window.innerWidth > 1024 && sidebar && sidebar.classList.contains('open')) {
+            setSidebar(false);
+        }
+    });
 
     // --- Account Avatar Dropdown ---
     const accWrap = document.getElementById('bp-account-wrap');

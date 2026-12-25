@@ -149,12 +149,12 @@ document.addEventListener('DOMContentLoaded', () => {
             return;
         }
         savedList.innerHTML = plansCache.map(r => `
-            <div class="preview-row" style="padding:10px 0;">
-                <div>
+            <div class="preview-row saved-plan-row">
+                <div class="saved-plan-meta">
                     <strong>${esc(r.title)}</strong>
                     <div class="tiny muted">${esc(r.goal)} • ${esc(r.diet_preference)} • ${esc(r.cuisine_preference)} • ${esc((r.created_at || '').slice(0, 10))}</div>
                 </div>
-                <div style="display:flex; gap:8px;">
+                <div class="saved-plan-actions">
                     <button type="button" class="btn btn-secondary btn-sm view-plan-btn" data-id="${r.id}">View</button>
                     <button type="button" class="btn btn-danger btn-sm del-plan-btn" data-id="${r.id}">Delete</button>
                 </div>
@@ -217,6 +217,9 @@ document.addEventListener('DOMContentLoaded', () => {
                 renderSavedList();
                 renderActivePlan(res.plan);
                 window.BioPulse.toast('7-day sample meal plan created!', 'success');
+                if (window.innerWidth <= 820) {
+                    activeWrap.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                }
             } else {
                 window.BioPulse.toast(res.message || 'Could not generate meal plan.', 'error');
             }
