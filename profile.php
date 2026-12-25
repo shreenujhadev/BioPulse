@@ -3,7 +3,6 @@ require_once __DIR__ . '/includes/bootstrap.php';
 require_once __DIR__ . '/config/db.php';
 require_once __DIR__ . '/includes/health.php';
 require_once __DIR__ . '/includes/security.php';
-require_once __DIR__ . '/includes/mailer.php';
 require_once __DIR__ . '/includes/layout.php';
 
 bp_require_auth_page($conn);
@@ -161,41 +160,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             if (empty($fieldErrors)) {
                 $emailVal = $email !== '' ? $email : null;
                 $nameVal  = $fullName !== '' ? $fullName : null;
-                $emailChanged = ($emailVal !== ($user['email'] !== null ? strtolower($user['email']) : null));
 
-                if ($emailChanged && bp_user_exists_in_db($conn, $userId)) {
-                    $st = @$conn->prepare(
-                        "UPDATE users SET full_name=?, email=?, email_verified_at=NULL, age=?, sex=?, activity_level=?, is_pregnant_or_postpartum=?, medical_notes_flag=? WHERE id=?"
-                    );
-                } else {
-                    $st = @$conn->prepare(
-                        "UPDATE users SET full_name=?, email=?, age=?, sex=?, activity_level=?, is_pregnant_or_postpartum=?, medical_notes_flag=? WHERE id=?"
-                    );
-                }
+                $st = @$conn->prepare(
+                    "UPDATE users SET full_name=?, email=?, age=?, sex=?, activity_level=?, is_pregnant_or_postpartum=?, medical_notes_flag=? WHERE id=?"
+                );
                 if ($st) {
                     $st->bind_param('ssisssii', $nameVal, $emailVal, $age, $sex, $activity, $isPreg, $medFlag, $userId);
                     if ($st->execute()) {
                         $msg = 'Profile details saved.';
-                        if ($emailChanged && $emailVal !== null) {
-                            $token = bp_create_auth_token($conn, $userId, 'email_verify', 1440);
-                            if ($token !== null) {
-                                $verifyUrl = bp_base_url() . '/verify-email.php?token=' . urlencode($token);
-                                $tpl = bp_email_template(
-                                    'Verify your new BioPulse email',
-                                    'You updated your email address on BioPulse. Please confirm this new address.',
-                                    'Verify Email Address',
-                                    $verifyUrl,
-                                    'This link expires in 24 hours and can only be used once.'
-                                );
-                                $mr = bp_send_mail($emailVal, 'Verify your new BioPulse email address', $tpl['html'], $tpl['text']);
-                                if ($mr['ok']) {
-                                    $msg = 'Profile saved! A verification link has been sent to your new email address.';
-                                } else {
-                                    $msg = 'Profile saved. Your new email is marked unverified until email delivery is completed.';
-                                    $msgType = 'warning';
-                                }
-                            }
-                        }
                     } else {
                         $msg = ($st->errno === 1062) ? 'That email is already used by another account.' : 'Could not save profile changes.';
                         $msgType = 'error';
@@ -322,16 +294,7 @@ bp_render_header('Settings', 'profile', [
                 </div>
             </div>
             <div class="form-group">
-                <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:5px;">
-                    <label class="form-label mb-0" for="p-email">Email Address</label>
-                    <?php if (!empty($user['email'])): ?>
-                        <?php if (!empty($user['email_verified_at'])): ?>
-                            <span class="badge badge-normal">Verified</span>
-                        <?php else: ?>
-                            <a href="verify-email.php?pending=1" class="badge badge-over">Unverified — Verify</a>
-                        <?php endif; ?>
-                    <?php endif; ?>
-                </div>
+                <label class="form-label" for="p-email">Email Address</label>
                 <input type="email" id="p-email" name="email" value="<?= bp_e($user['email'] ?? '') ?>" maxlength="160" class="<?= isset($fieldErrors['email']) ? 'input-error' : '' ?>">
                 <?php if (isset($fieldErrors['email'])): ?><div class="field-error"><?= bp_e($fieldErrors['email']) ?></div><?php endif; ?>
             </div>

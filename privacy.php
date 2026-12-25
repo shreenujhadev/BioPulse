@@ -13,7 +13,7 @@ bp_render_public_start('Privacy Policy', $navAct);
             <h2>1. Information We Collect</h2>
             <p>When you create and use a BioPulse account, we store only what is needed to power the features you use:</p>
             <ul>
-                <li><strong>Account details:</strong> username, optional full name, email address, bcrypt password hash, email verification status, onboarding completion date, and last login timestamp.</li>
+                <li><strong>Account details:</strong> username, optional full name, email address, bcrypt password hash, onboarding completion date, and last login timestamp.</li>
                 <li><strong>Optional profile context:</strong> age, sex (for Mifflin-St Jeor BMR and adult WHR bands), activity level, preferred measurement units (metric/imperial), and safety flags (pregnancy/postpartum or medical notes indicator).</li>
                 <li><strong>Health assessments:</strong> weight, height, optional waist and hip measurements, assessment date, calculated BMI/BMR/TDEE/WHR estimates, healthy weight reference range, and general wellness notes.</li>
                 <li><strong>Meal planner inputs &amp; saved plans:</strong> goal, dietary preference, cuisine preference, optional food allergies/restrictions, budget preference, calorie reference target, and generated 7-day sample plans.</li>
@@ -26,7 +26,7 @@ bp_render_public_start('Privacy Policy', $navAct);
             <h2>3. Third-Party Processing (Google Gemini &amp; Email/SMTP)</h2>
             <ul>
                 <li><strong>Google Gemini API (AI Meal Planner):</strong> When you explicitly click <em>Generate 7-Day Sample Plan</em>, BioPulse sends your selected goal, diet, cuisine, budget, allergy/restriction text, and approximate calorie reference target to Google's Gemini API from the backend server. Your username, email address, and password are <strong>not</strong> sent to Gemini. Review Google's privacy terms before entering sensitive medical details in the allergies field.</li>
-                <li><strong>SMTP Email Delivery:</strong> When SMTP is configured by the operator, your email address and single-use verification or password-reset links are transmitted through the configured SMTP provider solely to deliver transactional account emails.</li>
+                <li><strong>SMTP Email Delivery:</strong> When SMTP is configured by the operator, your email address and single-use password-reset links are transmitted through the configured SMTP provider solely to deliver transactional account emails.</li>
                 <li><strong>Hosting Infrastructure:</strong> BioPulse runs on PHP and MySQL hosting infrastructure (such as Railway) where database storage is persisted on a dedicated volume.</li>
             </ul>
 
@@ -37,7 +37,7 @@ bp_render_public_start('Privacy Policy', $navAct);
             <h2>5. Data Storage, Security &amp; Retention</h2>
             <ul>
                 <li>All health records are strictly scoped by your account's <code>user_id</code> with prepared SQL statements and CSRF protection.</li>
-                <li>Verification tokens expire after 24 hours; password-reset tokens expire after 60 minutes. Both are single-use and stored as SHA-256 hashes.</li>
+                <li>Password-reset tokens expire after 60 minutes, are single-use, and are stored as SHA-256 hashes.</li>
                 <li>Login throttling records older than 24 hours are automatically pruned. API rate-limit records older than 24 hours are automatically pruned.</li>
                 <li>[OWNER TO CONFIRM: Automated backup retention period — recommended 7–30 days for encrypted backups stored outside public directories.]</li>
             </ul>

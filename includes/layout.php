@@ -94,7 +94,6 @@ function bp_render_header(string $title, string $active = 'dashboard', array $op
             'username' => $_SESSION['username'] ?? 'User',
             'full_name' => null,
             'email' => null,
-            'email_verified_at' => null,
             'preferred_units' => $_SESSION['preferred_units'] ?? 'metric',
             'preferred_theme' => $_SESSION['preferred_theme'] ?? 'dark',
         ];
@@ -109,7 +108,6 @@ function bp_render_header(string $title, string $active = 'dashboard', array $op
 
     $displayName = $user['full_name'] ?: ($user['username'] ?? 'User');
     $emailText = !empty($user['email']) ? (string)$user['email'] : '';
-    $isVerified = !empty($user['email_verified_at']);
     $loadChartJs = !empty($options['charts']);
     $themeColor = $userTheme === 'light' ? '#F4F5F7' : '#17191C';
 
@@ -220,15 +218,6 @@ function bp_render_header(string $title, string $active = 'dashboard', array $op
                             <div class="account-dd-identity">
                                 <div class="account-dd-name"><?= bp_e($displayName) ?></div>
                                 <div class="account-dd-email"><?= bp_e($emailText !== '' ? $emailText : 'No email added') ?></div>
-                                <div class="mt-1">
-                                    <?php if ($emailText === ''): ?>
-                                        <span class="badge badge-neutral">Email not set</span>
-                                    <?php elseif ($isVerified): ?>
-                                        <span class="badge badge-normal">Verified</span>
-                                    <?php else: ?>
-                                        <a href="verify-email.php?pending=1" class="badge badge-over" style="text-decoration:none;">Unverified</a>
-                                    <?php endif; ?>
-                                </div>
                             </div>
                         </div>
 

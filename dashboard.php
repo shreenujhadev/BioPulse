@@ -59,13 +59,6 @@ bp_render_header('Dashboard', 'dashboard', ['charts' => true, 'user' => $user, '
 ?>
 <div class="fluid-dash">
 
-    <?php if (!empty($user['email']) && empty($user['email_verified_at'])): ?>
-    <div class="dash-notice" role="status">
-        <span>Your email address isn't verified yet. Verify it to keep password recovery enabled.</span>
-        <a href="verify-email.php?pending=1" class="btn btn-secondary btn-sm btn-pill">Verify email</a>
-    </div>
-    <?php endif; ?>
-
     <!-- Editorial Welcome Header -->
     <section class="dash-welcome">
         <div>

@@ -2,7 +2,6 @@
 require_once __DIR__ . '/includes/bootstrap.php';
 require_once __DIR__ . '/config/db.php';
 require_once __DIR__ . '/includes/security.php';
-require_once __DIR__ . '/includes/mailer.php';
 require_once __DIR__ . '/includes/layout.php';
 
 if (!empty($_SESSION['user_id']) && bp_user_exists_in_db($conn, (int)$_SESSION['user_id'])) {
@@ -55,7 +54,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $fieldErrors['full_name'] = 'Full name must be 100 characters or fewer.';
             }
             if ($email === '' || strlen($email) > 160 || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
-                $fieldErrors['email'] = 'Please enter a valid email address (used for verification and password resets).';
+                $fieldErrors['email'] = 'Please enter a valid email address (used for account sign-in and password resets).';
             }
             $pwErr = bp_validate_password($password);
             if ($pwErr !== null) {
@@ -95,36 +94,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         bp_audit_log($conn, $newUserId, 'user_registered');
                         bp_track_event($conn, 'user_registered');
 
-                        // Create single-use 24h email verification token & attempt delivery
-                        $token = bp_create_auth_token($conn, $newUserId, 'email_verify', 1440);
-                        if ($token !== null) {
-                            $verifyUrl = bp_base_url() . '/verify-email.php?token=' . urlencode($token);
-                            $tpl = bp_email_template(
-                                'Verify your BioPulse email',
-                                'Welcome to BioPulse! Please confirm your email address to verify your account and enable password recovery.',
-                                'Verify Email Address',
-                                $verifyUrl,
-                                'This link expires in 24 hours and can only be used once. If you did not create a BioPulse account, you can ignore this email.'
-                            );
-                            $mailRes = bp_send_mail($email, 'Verify your BioPulse email address', $tpl['html'], $tpl['text']);
-                            if ($mailRes['ok']) {
-                                bp_flash_set('success', 'Account created! We sent a verification link to your email address.');
-                            } elseif (!$mailRes['configured']) {
-                                bp_flash_set('warning', 'Account created! Email delivery is not configured on this server yet, so verification emails cannot be sent until SMTP settings are added.');
-                            } else {
-                                bp_flash_set('warning', 'Account created, but we could not deliver the verification email right now. Use Resend below once ready.');
-                            }
-                        } else {
-                            bp_flash_set('success', 'Account created! Please verify your email address.');
-                        }
-
                         session_regenerate_id(true);
                         $_SESSION['user_id'] = $newUserId;
                         $_SESSION['username'] = $username;
                         $_SESSION['preferred_units'] = 'metric';
                         $_SESSION['preferred_theme'] = 'dark';
                         $_SESSION['bp_last_activity'] = time();
-                        header('Location: verify-email.php?pending=1');
+                        bp_flash_set('success', 'Account created! Welcome to BioPulse.');
+                        header('Location: onboarding.php');
                         exit;
                     } else {
                         $errCode = $stmt->errno;
@@ -156,7 +133,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     $error = "Too many failed sign-in attempts. Please wait about {$mins} minute(s) and try again.";
                     bp_audit_log($conn, null, 'login_throttled');
                 } else {
-                    $stmt = $conn->prepare("SELECT id, username, email, email_verified_at, onboarding_completed_at, password FROM users WHERE username = ? OR email = ? LIMIT 1");
+                    $stmt = $conn->prepare("SELECT id, username, email, onboarding_completed_at, password FROM users WHERE username = ? OR email = ? LIMIT 1");
                     if (!$stmt) {
                         $stmt = $conn->prepare("SELECT id, username, email, password FROM users WHERE username = ? OR email = ? LIMIT 1");
                     }
@@ -196,11 +173,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         bp_audit_log($conn, $uid, 'user_logged_in');
                         bp_track_event($conn, 'user_logged_in');
 
-                        // If SMTP is configured and email is unverified, prompt verification first
-                        if (!empty($row['email']) && empty($row['email_verified_at']) && bp_smtp_configured()) {
-                            header('Location: verify-email.php?pending=1');
-                            exit;
-                        }
                         // First-time user onboarding
                         if (array_key_exists('onboarding_completed_at', $row) && empty($row['onboarding_completed_at'])) {
                             header('Location: onboarding.php');
