@@ -3,9 +3,20 @@
 
 require_once __DIR__ . '/bootstrap.php';
 
+function bp_asset_url(string $relativePath, string $assetPrefix = ''): string {
+    static $cache = [];
+    $clean = ltrim($relativePath, '/');
+    if (!isset($cache[$clean])) {
+        $fullPath = dirname(__DIR__) . '/' . $clean;
+        $hash = is_readable($fullPath) ? substr((string)md5_file($fullPath), 0, 10) : '1';
+        $cache[$clean] = $hash;
+    }
+    return $assetPrefix . $clean . '?v=' . $cache[$clean];
+}
+
 function bp_logo_svg(string $assetPrefix = ''): string {
-    $darkSrc = bp_e($assetPrefix . 'assets/img/biopulse-logo-dark.png');
-    $lightSrc = bp_e($assetPrefix . 'assets/img/biopulse-logo-light.png');
+    $darkSrc = bp_e(bp_asset_url('assets/img/biopulse-logo-dark.png', $assetPrefix));
+    $lightSrc = bp_e(bp_asset_url('assets/img/biopulse-logo-light.png', $assetPrefix));
     return '<img class="bp-brand-logo bp-logo-dark" src="' . $darkSrc . '" alt="BioPulse" width="136" height="34" decoding="async">'
         . '<img class="bp-brand-logo bp-logo-light" src="' . $lightSrc . '" alt="BioPulse" width="136" height="34" decoding="async">';
 }
@@ -41,13 +52,13 @@ function bp_render_public_start(string $title, string $actionsHtml = '', string 
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <meta name="color-scheme" content="dark light">
     <meta name="theme-color" content="<?= bp_e($themeColor) ?>" id="bp-theme-color">
-    <link rel="icon" type="image/png" href="<?= bp_e($assetPrefix) ?>assets/img/favicon.png">
-    <link rel="apple-touch-icon" href="<?= bp_e($assetPrefix) ?>assets/img/favicon.png">
+    <link rel="icon" type="image/png" href="<?= bp_e(bp_asset_url('assets/img/favicon.png', $assetPrefix)) ?>">
+    <link rel="apple-touch-icon" href="<?= bp_e(bp_asset_url('assets/img/favicon.png', $assetPrefix)) ?>">
     <title><?= bp_e($title) ?> — BioPulse</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="<?= bp_e($assetPrefix) ?>assets/css/style.css">
+    <link rel="stylesheet" href="<?= bp_e(bp_asset_url('assets/css/style.css', $assetPrefix)) ?>">
     <script>
       (function(){
         var saved = localStorage.getItem('bp_theme') || localStorage.getItem('theme');
@@ -79,7 +90,7 @@ function bp_render_public_start(string $title, string $actionsHtml = '', string 
 
 function bp_render_public_end(string $assetPrefix = ''): void {
     ?>
-    <script src="<?= bp_e($assetPrefix) ?>assets/js/app.js"></script>
+    <script src="<?= bp_e(bp_asset_url('assets/js/app.js', $assetPrefix)) ?>"></script>
 </body>
 </html>
     <?php
@@ -131,13 +142,13 @@ function bp_render_header(string $title, string $active = 'dashboard', array $op
     <meta name="color-scheme" content="dark light">
     <meta name="theme-color" content="<?= bp_e($themeColor) ?>" id="bp-theme-color">
     <meta name="csrf-token" content="<?= bp_e($csrf) ?>">
-    <link rel="icon" type="image/png" href="assets/img/favicon.png">
-    <link rel="apple-touch-icon" href="assets/img/favicon.png">
+    <link rel="icon" type="image/png" href="<?= bp_e(bp_asset_url('assets/img/favicon.png')) ?>">
+    <link rel="apple-touch-icon" href="<?= bp_e(bp_asset_url('assets/img/favicon.png')) ?>">
     <title><?= bp_e($title) ?> — BioPulse</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="assets/css/style.css">
+    <link rel="stylesheet" href="<?= bp_e(bp_asset_url('assets/css/style.css')) ?>">
     <?php if ($loadChartJs): ?>
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js" defer></script>
     <?php endif; ?>
@@ -288,7 +299,7 @@ window.BP_ANALYTICS = <?= json_encode([
 ], JSON_UNESCAPED_SLASHES) ?>;
 </script>
 <?php endif; ?>
-<script src="assets/js/app.js"></script>
+<script src="<?= bp_e(bp_asset_url('assets/js/app.js')) ?>"></script>
 </body>
 </html>
     <?php

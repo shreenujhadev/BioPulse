@@ -29,6 +29,9 @@ RUN printf '%s\n' \
     '<FilesMatch "\.(sql|md|log|bak|env|sh|gz)$">' \
     '    Require all denied' \
     '</FilesMatch>' \
+    '<FilesMatch "\.(css|js)$">' \
+    '    Header set Cache-Control "public, max-age=0, must-revalidate"' \
+    '</FilesMatch>' \
     'ErrorDocument 400 /error.php?code=400' \
     'ErrorDocument 401 /error.php?code=401' \
     'ErrorDocument 403 /error.php?code=403' \

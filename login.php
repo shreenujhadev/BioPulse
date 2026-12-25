@@ -279,7 +279,7 @@ bp_render_public_start($mode === 'register' ? 'Create Account' : 'Sign In');
         </div>
     </main>
 
-    <script src="assets/js/app.js"></script>
+    <script src="<?= bp_e(bp_asset_url('assets/js/app.js')) ?>"></script>
     <script>
       document.querySelectorAll('[data-tab]').forEach(btn => {
         btn.addEventListener('click', () => {
