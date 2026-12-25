@@ -28,7 +28,7 @@ window.BioPulse = (function () {
         } catch (e) {}
 
         const themeMeta = document.getElementById('bp-theme-color');
-        if (themeMeta) themeMeta.setAttribute('content', isDark ? '#101C19' : '#F6F5EF');
+        if (themeMeta) themeMeta.setAttribute('content', isDark ? '#17191C' : '#F4F5F7');
 
         window.dispatchEvent(new CustomEvent('biopulse:theme', { detail: { theme: next } }));
     }
@@ -318,8 +318,8 @@ window.BioPulse = (function () {
 
     function chartOptions(unitSuffix = '') {
         const isDark = document.documentElement.classList.contains('dark-mode');
-        const textColor = isDark ? '#9eb3a8' : '#556a64';
-        const gridColor = isDark ? 'rgba(246,245,239,0.07)' : 'rgba(23,63,57,0.07)';
+        const textColor = isDark ? '#929da7' : '#59636e';
+        const gridColor = isDark ? 'rgba(146,157,167,0.12)' : 'rgba(23,25,28,0.07)';
         return {
             responsive: true,
             maintainAspectRatio: false,
@@ -327,9 +327,9 @@ window.BioPulse = (function () {
             plugins: {
                 legend: { display: false },
                 tooltip: {
-                    backgroundColor: isDark ? '#1b2b26' : '#173f39',
-                    titleColor: '#f6f5ef',
-                    bodyColor: '#f6f5ef',
+                    backgroundColor: isDark ? '#272b31' : '#17191c',
+                    titleColor: '#f2f4f6',
+                    bodyColor: '#f2f4f6',
                     padding: 10,
                     cornerRadius: 8,
                     displayColors: false,

@@ -148,8 +148,8 @@ document.addEventListener('DOMContentLoaded', () => {
         const isDark = document.documentElement.classList.contains('dark-mode');
         const unitLabel = u === 'imperial' ? 'lbs' : 'kg';
         document.getElementById('prog-w-unit').textContent = unitLabel;
-        const accent = isDark ? '#a8cbb9' : '#173f39';
-        const secondary = isDark ? '#6f9e88' : '#4a7c69';
+        const accent = '#ff4b32';
+        const secondary = isDark ? '#929da7' : '#59636e';
         if (wc) wc.destroy();
         if (bc) bc.destroy();
         wc = new Chart(document.getElementById('progWeightChart'), {
@@ -160,7 +160,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     data: weightsKg.map(k => u === 'imperial' ? +(k * 2.20462262).toFixed(1) : k),
                     borderColor: accent,
                     borderWidth: 2,
-                    backgroundColor: isDark ? 'rgba(168,203,185,0.14)' : 'rgba(23,63,57,0.09)',
+                    backgroundColor: isDark ? 'rgba(255,75,50,0.16)' : 'rgba(255,75,50,0.1)',
                     fill: true,
                     tension: 0.32,
                     pointRadius: 3.5,
@@ -178,7 +178,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     data: bmis,
                     borderColor: secondary,
                     borderWidth: 2,
-                    backgroundColor: isDark ? 'rgba(111,158,136,0.15)' : 'rgba(168,203,185,0.28)',
+                    backgroundColor: isDark ? 'rgba(146,157,167,0.16)' : 'rgba(146,157,167,0.2)',
                     fill: true,
                     tension: 0.32,
                     pointRadius: 3.5,

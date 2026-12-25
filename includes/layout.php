@@ -32,7 +32,7 @@ function bp_avatar_markup(array $user, string $sizeClass = ''): string {
 function bp_render_public_start(string $title, string $actionsHtml = '', string $assetPrefix = ''): void {
     $sessionTheme = $_SESSION['preferred_theme'] ?? null;
     $defaultClass = ($sessionTheme === 'light') ? '' : 'dark-mode';
-    $themeColor = ($sessionTheme === 'light') ? '#F6F5EF' : '#101C19';
+    $themeColor = ($sessionTheme === 'light') ? '#F4F5F7' : '#17191C';
     ?>
 <!DOCTYPE html>
 <html lang="en" class="<?= bp_e($defaultClass) ?>" data-auth="0">
@@ -52,11 +52,11 @@ function bp_render_public_start(string $title, string $actionsHtml = '', string 
         if (saved === 'light') {
           document.documentElement.classList.remove('dark-mode');
           var m = document.getElementById('bp-theme-color');
-          if (m) m.setAttribute('content', '#F6F5EF');
+          if (m) m.setAttribute('content', '#F4F5F7');
         } else if (saved === 'dark') {
           document.documentElement.classList.add('dark-mode');
           var m2 = document.getElementById('bp-theme-color');
-          if (m2) m2.setAttribute('content', '#101C19');
+          if (m2) m2.setAttribute('content', '#17191C');
         }
       })();
     </script>
@@ -111,7 +111,7 @@ function bp_render_header(string $title, string $active = 'dashboard', array $op
     $emailText = !empty($user['email']) ? (string)$user['email'] : '';
     $isVerified = !empty($user['email_verified_at']);
     $loadChartJs = !empty($options['charts']);
-    $themeColor = $userTheme === 'light' ? '#F6F5EF' : '#101C19';
+    $themeColor = $userTheme === 'light' ? '#F4F5F7' : '#17191C';
 
     $navItems = [
         'dashboard'   => ['Dashboard', 'dashboard.php', 'M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0h6'],
