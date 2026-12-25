@@ -49,7 +49,7 @@ bp_render_public_start('Health & Wellness Platform', $navActions);
                         <div class="tiny muted">AI Meal Planner</div>
                         <strong>Structured 7-Day Sample Plans</strong>
                     </div>
-                    <span class="badge badge-normal">Gemini AI</span>
+                    <span class="badge badge-normal">AI-Powered</span>
                 </div>
                 <div class="preview-row">
                     <div>
@@ -85,7 +85,7 @@ bp_render_public_start('Health & Wellness Platform', $navActions);
                     <div class="feature-icon" aria-hidden="true">
                         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6v6l4 2m6-2a10 10 0 11-20 0 10 10 0 0120 0z"/></svg>
                     </div>
-                    <h3>Gemini AI Meal Planner</h3>
+                    <h3>AI Meal Planner</h3>
                     <p>Generate 7-day sample Indian or international meal plans tailored to your goal, diet preference, budget, and allergies.</p>
                 </div>
             </div>
@@ -110,7 +110,8 @@ bp_render_public_start('Health & Wellness Platform', $navActions);
                 <p class="footer-meta">
                     <a href="privacy.php">Privacy Policy</a> &middot;
                     <a href="terms.php">Terms of Service</a> &middot;
-                    <a href="disclaimer.php">Health Disclaimer</a>
+                    <a href="disclaimer.php">Health Disclaimer</a> &middot;
+                    <span class="bp-credit">Created by Shreenu Jha</span>
                 </p>
             </footer>
         </section>

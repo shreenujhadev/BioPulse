@@ -11,7 +11,7 @@ function bp_gemini_request(string $prompt, ?string $systemInstruction = null, bo
     if ($apiKey === '' || strpos($apiKey, 'YOUR_') === 0) {
         return [
             'ok' => false,
-            'error' => 'Gemini API key is not configured. Update config/env.php with a valid key.',
+            'error' => 'AI meal planning service is not currently configured.',
         ];
     }
 
@@ -55,7 +55,7 @@ function bp_gemini_request(string $prompt, ?string $systemInstruction = null, bo
 
     if ($curlErr) {
         error_log('BioPulse Gemini cURL error: ' . $curlErr);
-        return ['ok' => false, 'error' => 'Unable to reach Gemini AI right now. Please try again shortly.'];
+        return ['ok' => false, 'error' => 'Unable to reach the meal planning service right now. Please try again shortly.'];
     }
 
     $data = json_decode((string)$response, true);

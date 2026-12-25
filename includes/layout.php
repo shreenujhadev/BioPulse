@@ -40,6 +40,39 @@ function bp_avatar_markup(array $user, string $sizeClass = ''): string {
     return '<span class="bp-avatar ' . bp_e($sizeClass) . '" aria-hidden="true">' . bp_e(bp_user_initials($displayName)) . '</span>';
 }
 
+function bp_public_meta_tags(string $title, string $assetPrefix = ''): void {
+    $desc = 'BioPulse is a personal health and wellness platform with validated calculators, private progress tracking, AI meal planning, and downloadable PDF reports.';
+    $fullTitle = $title . ' — BioPulse';
+    $origin = '';
+    if (function_exists('bp_base_url')) {
+        $origin = rtrim(bp_base_url(), '/');
+    } else {
+        $env = function_exists('bp_env') ? bp_env() : [];
+        $appUrl = trim((string)($env['APP_URL'] ?? getenv('APP_URL') ?: ''));
+        if ($appUrl !== '') {
+            $origin = rtrim($appUrl, '/');
+        } elseif (!empty($_SERVER['HTTP_HOST'])) {
+            $proto = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') || (($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https') ? 'https' : 'http';
+            $origin = $proto . '://' . $_SERVER['HTTP_HOST'];
+        }
+    }
+    $ogImage = ($origin !== '' ? $origin . '/' : $assetPrefix) . 'assets/img/biopulse-mark.png';
+    ?>
+    <meta name="application-name" content="BioPulse">
+    <meta name="author" content="Shreenu Jha">
+    <meta name="description" content="<?= bp_e($desc) ?>">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="BioPulse">
+    <meta property="og:title" content="<?= bp_e($fullTitle) ?>">
+    <meta property="og:description" content="<?= bp_e($desc) ?>">
+    <meta property="og:image" content="<?= bp_e($ogImage) ?>">
+    <meta name="twitter:card" content="summary">
+    <meta name="twitter:title" content="<?= bp_e($fullTitle) ?>">
+    <meta name="twitter:description" content="<?= bp_e($desc) ?>">
+    <meta name="twitter:image" content="<?= bp_e($ogImage) ?>">
+    <?php
+}
+
 function bp_render_public_start(string $title, string $actionsHtml = '', string $assetPrefix = ''): void {
     $sessionTheme = $_SESSION['preferred_theme'] ?? null;
     $defaultClass = ($sessionTheme === 'light') ? '' : 'dark-mode';
@@ -52,6 +85,7 @@ function bp_render_public_start(string $title, string $actionsHtml = '', string 
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <meta name="color-scheme" content="dark light">
     <meta name="theme-color" content="<?= bp_e($themeColor) ?>" id="bp-theme-color">
+<?php bp_public_meta_tags($title, $assetPrefix); ?>
     <link rel="icon" type="image/png" href="<?= bp_e(bp_asset_url('assets/img/favicon.png', $assetPrefix)) ?>">
     <link rel="apple-touch-icon" href="<?= bp_e(bp_asset_url('assets/img/favicon.png', $assetPrefix)) ?>">
     <title><?= bp_e($title) ?> — BioPulse</title>
@@ -142,6 +176,8 @@ function bp_render_header(string $title, string $active = 'dashboard', array $op
     <meta name="color-scheme" content="dark light">
     <meta name="theme-color" content="<?= bp_e($themeColor) ?>" id="bp-theme-color">
     <meta name="csrf-token" content="<?= bp_e($csrf) ?>">
+    <meta name="application-name" content="BioPulse">
+    <meta name="author" content="Shreenu Jha">
     <link rel="icon" type="image/png" href="<?= bp_e(bp_asset_url('assets/img/favicon.png')) ?>">
     <link rel="apple-touch-icon" href="<?= bp_e(bp_asset_url('assets/img/favicon.png')) ?>">
     <title><?= bp_e($title) ?> — BioPulse</title>
@@ -272,10 +308,11 @@ function bp_render_footer(): void {
             <footer class="app-footer">
                 <p><strong>BioPulse</strong> — Informational health &amp; wellness platform. Values shown are general estimates, not clinical diagnoses. Always consult a qualified healthcare professional for medical advice.</p>
                 <p class="footer-meta">
-                    &copy; <?= date('Y') ?> BioPulse.
+                    &copy; <?= date('Y') ?> BioPulse
                     &middot; <a href="privacy.php">Privacy Policy</a>
                     &middot; <a href="terms.php">Terms of Service</a>
                     &middot; <a href="disclaimer.php">Health Disclaimer</a>
+                    &middot; <span class="bp-credit">Created by Shreenu Jha</span>
                 </p>
             </footer>
         </main>

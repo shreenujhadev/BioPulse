@@ -191,8 +191,16 @@ class BioPulsePdf {
             $this->margin,
             30,
             'F1',
-            7.8,
+            7.6,
             [0.349, 0.388, 0.431]
+        );
+        $this->drawText(
+            'Created by Shreenu Jha',
+            $this->width - $this->margin - 84.0,
+            30,
+            'F1',
+            7.4,
+            [0.573, 0.616, 0.655]
         );
     }
 
@@ -225,6 +233,8 @@ class BioPulsePdf {
             $kids[] = "{$pageId} 0 R";
         }
         $objects[2] = '<< /Type /Pages /Kids [' . implode(' ', $kids) . '] /Count ' . count($kids) . ' >>';
+        $infoId = $nextId++;
+        $objects[$infoId] = '<< /Title (BioPulse Health & Wellness Report) /Author (Shreenu Jha) /Creator (BioPulse) /Producer (BioPulse) >>';
         ksort($objects);
 
         $pdf = "%PDF-1.4\n%\xE2\xE3\xCF\xD3\n";
@@ -240,7 +250,7 @@ class BioPulsePdf {
         for ($i = 1; $i < $count; $i++) {
             $pdf .= sprintf("%010d 00000 n \n", $offsets[$i]);
         }
-        $pdf .= "trailer\n<< /Size {$count} /Root 1 0 R >>\nstartxref\n{$xrefPos}\n%%EOF";
+        $pdf .= "trailer\n<< /Size {$count} /Root 1 0 R /Info {$infoId} 0 R >>\nstartxref\n{$xrefPos}\n%%EOF";
         return $pdf;
     }
 }

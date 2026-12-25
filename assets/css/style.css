@@ -1,7 +1,7 @@
 /* ============================================================================
    BioPulse Design System
    Apple-inspired minimalism × calm modern healthcare SaaS
-   Preserves BioPulse teal identity in both light and dark themes.
+   Midnight Charcoal, Cool Steel Grey & Vibrant Coral Orange identity.
    ============================================================================ */
 
 :root {
@@ -1352,6 +1352,18 @@ details.metric-info p {
 .footer-meta { font-size: 0.76rem; color: var(--text-subtle); }
 .footer-meta a { color: var(--text-muted); }
 .footer-meta a:hover { color: var(--accent); }
+.bp-credit {
+    color: var(--text-muted);
+    font-size: 0.76rem;
+    white-space: nowrap;
+}
+.bp-credit-line {
+    margin: 10px 0 0;
+    text-align: center;
+    font-size: 0.73rem;
+    color: var(--text-muted);
+    letter-spacing: 0.01em;
+}
 
 /* ============================================================================
    Accessibility: Reduced Motion

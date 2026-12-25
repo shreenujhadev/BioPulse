@@ -276,6 +276,7 @@ bp_render_public_start($mode === 'register' ? 'Create Account' : 'Sign In');
                 <span>&middot;</span>
                 <a href="disclaimer.php">Health Disclaimer</a>
             </div>
+            <p class="bp-credit-line">Created by Shreenu Jha</p>
         </div>
     </main>
 

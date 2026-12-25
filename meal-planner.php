@@ -17,7 +17,7 @@ bp_render_header('AI Meal Planner', 'meal', ['units' => $user['preferred_units']
 ?>
 <div class="page-header">
     <div>
-        <h1>Gemini AI Meal Planner</h1>
+        <h1>AI Meal Planner</h1>
         <p>Generate structured 7-day sample meal plans tailored to your goals, dietary preferences, cuisine, allergies, and budget.</p>
     </div>
 </div>
@@ -72,7 +72,7 @@ bp_render_header('AI Meal Planner', 'meal', ['units' => $user['preferred_units']
         </div>
         <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap;">
             <button type="submit" id="meal-gen-btn" class="btn btn-primary">Generate 7-Day Sample Plan</button>
-            <span class="tiny muted">Powered by Google Gemini API (server-side). Typically takes 10–30 seconds.</span>
+            <span class="tiny muted">Generates a personalized 7-day sample plan on the BioPulse server. Typically takes 10–30 seconds.</span>
         </div>
     </form>
 </div>
