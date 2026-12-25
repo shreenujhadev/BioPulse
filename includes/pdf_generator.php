@@ -7,6 +7,7 @@ class BioPulsePdf {
     private float $margin = 44.0;
     private float $y = 797.0;
     private array $pages = [];
+    private array $images = [];
     private string $currentStream = '';
 
     public function __construct() {
@@ -64,14 +65,54 @@ class BioPulsePdf {
         $this->currentStream .= "BT /{$font} {$size} Tf {$r} {$g} {$b} rg 1 0 0 1 {$x} {$y} Tm ({$safe}) Tj ET\n";
     }
 
+    private function registerJpeg(string $path, string $alias): ?string {
+        if (!is_readable($path)) {
+            return null;
+        }
+        $info = @getimagesize($path);
+        $data = @file_get_contents($path);
+        if (!$info || $data === false || ($info[2] ?? 0) !== IMAGETYPE_JPEG) {
+            return null;
+        }
+        $bits = (int)($info['bits'] ?? 8);
+        $channels = (int)($info['channels'] ?? 3);
+        $colorSpace = $channels === 1 ? '/DeviceGray' : ($channels === 4 ? '/DeviceCMYK' : '/DeviceRGB');
+        $this->images[$alias] = [
+            'w' => (int)$info[0],
+            'h' => (int)$info[1],
+            'bits' => $bits,
+            'cs' => $colorSpace,
+            'data' => $data,
+        ];
+        return $alias;
+    }
+
+    private function drawImage(string $alias, float $x, float $y, float $w, float $h): void {
+        $wStr = number_format($w, 2, '.', '');
+        $hStr = number_format($h, 2, '.', '');
+        $xStr = number_format($x, 2, '.', '');
+        $yStr = number_format($y, 2, '.', '');
+        $this->currentStream .= "q {$wStr} 0 0 {$hStr} {$xStr} {$yStr} cm /{$alias} Do Q\n";
+    }
+
     public function drawHeaderBar(string $title, string $subtitle): void {
         $barH = $subtitle ? 72 : 44;
         $barY = $this->height - $barH;
         $this->drawRect(0, $barY, $this->width, $barH, [0.090, 0.098, 0.110]);
         $this->drawRect(0, $barY, $this->width, 3, [1.000, 0.294, 0.196]);
-        $this->drawText($title, $this->margin, $barY + ($subtitle ? 40 : 17), 'F2', $subtitle ? 18 : 13, [0.949, 0.957, 0.965]);
+
+        $textX = $this->margin;
+        $logoPath = dirname(__DIR__) . '/assets/img/biopulse-mark-pdf.jpg';
+        if (isset($this->images['ImLogo']) || $this->registerJpeg($logoPath, 'ImLogo') !== null) {
+            $logoSize = $subtitle ? 38.0 : 24.0;
+            $logoY = $barY + ($subtitle ? 18.0 : 11.0);
+            $this->drawImage('ImLogo', $this->margin, $logoY, $logoSize, $logoSize);
+            $textX = $this->margin + $logoSize + 12.0;
+        }
+
+        $this->drawText($title, $textX, $barY + ($subtitle ? 40 : 17), 'F2', $subtitle ? 18 : 13, [0.949, 0.957, 0.965]);
         if ($subtitle) {
-            $this->drawText($subtitle, $this->margin, $barY + 20, 'F1', 10, [0.573, 0.616, 0.655]);
+            $this->drawText($subtitle, $textX, $barY + 20, 'F1', 10, [0.573, 0.616, 0.655]);
         }
         $this->y = $barY - 26;
     }
@@ -166,12 +207,21 @@ class BioPulsePdf {
 
         $kids = [];
         $nextId = 5;
+        $xObjEntries = [];
+        foreach ($this->images as $alias => $img) {
+            $imgId = $nextId++;
+            $imgLen = strlen($img['data']);
+            $objects[$imgId] = "<< /Type /XObject /Subtype /Image /Width {$img['w']} /Height {$img['h']} /ColorSpace {$img['cs']} /BitsPerComponent {$img['bits']} /Filter /DCTDecode /Length {$imgLen} >>\nstream\n{$img['data']}\nendstream";
+            $xObjEntries[] = "/{$alias} {$imgId} 0 R";
+        }
+        $xObjDict = $xObjEntries ? ' /XObject << ' . implode(' ', $xObjEntries) . ' >>' : '';
+
         foreach ($this->pages as $stream) {
             $contentId = $nextId++;
             $pageId = $nextId++;
             $len = strlen($stream);
             $objects[$contentId] = "<< /Length {$len} >>\nstream\n{$stream}endstream";
-            $objects[$pageId] = "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 {$this->width} {$this->height}] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents {$contentId} 0 R >>";
+            $objects[$pageId] = "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 {$this->width} {$this->height}] /Resources << /Font << /F1 3 0 R /F2 4 0 R >>{$xObjDict} >> /Contents {$contentId} 0 R >>";
             $kids[] = "{$pageId} 0 R";
         }
         $objects[2] = '<< /Type /Pages /Kids [' . implode(' ', $kids) . '] /Count ' . count($kids) . ' >>';
@@ -197,7 +247,7 @@ class BioPulsePdf {
 
 function bp_build_health_pdf(array $user, ?array $latest, array $history, string $units = 'metric'): string {
     $pdf = new BioPulsePdf();
-    $displayName = $user['full_name'] ?: $user['username'];
+    $displayName = ($user['full_name'] ?? '') ?: ($user['username'] ?? 'User');
     $dateStr = date('F j, Y');
 
     $pdf->drawHeaderBar('BioPulse Health & Wellness Report', "Prepared for {$displayName}  |  Generated {$dateStr}");

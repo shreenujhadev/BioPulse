@@ -3,11 +3,11 @@
 
 require_once __DIR__ . '/bootstrap.php';
 
-function bp_logo_svg(): string {
-    return '<svg class="bp-logo-mark" width="28" height="28" viewBox="0 0 32 32" fill="none" aria-hidden="true">'
-        . '<rect width="32" height="32" rx="9" fill="currentColor" fill-opacity="0.12"/>'
-        . '<path d="M5 17h5l3-7 4 12 3-5h7" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>'
-        . '</svg>';
+function bp_logo_svg(string $assetPrefix = ''): string {
+    $darkSrc = bp_e($assetPrefix . 'assets/img/biopulse-logo-dark.png');
+    $lightSrc = bp_e($assetPrefix . 'assets/img/biopulse-logo-light.png');
+    return '<img class="bp-brand-logo bp-logo-dark" src="' . $darkSrc . '" alt="BioPulse" width="136" height="34" decoding="async">'
+        . '<img class="bp-brand-logo bp-logo-light" src="' . $lightSrc . '" alt="BioPulse" width="136" height="34" decoding="async">';
 }
 
 function bp_user_initials(string $displayName): string {
@@ -41,6 +41,8 @@ function bp_render_public_start(string $title, string $actionsHtml = '', string 
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="color-scheme" content="dark light">
     <meta name="theme-color" content="<?= bp_e($themeColor) ?>" id="bp-theme-color">
+    <link rel="icon" type="image/png" href="<?= bp_e($assetPrefix) ?>assets/img/favicon.png">
+    <link rel="apple-touch-icon" href="<?= bp_e($assetPrefix) ?>assets/img/favicon.png">
     <title><?= bp_e($title) ?> — BioPulse</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -64,7 +66,7 @@ function bp_render_public_start(string $title, string $actionsHtml = '', string 
 <body>
     <header class="public-header">
         <nav class="public-nav" aria-label="Primary">
-            <a href="<?= bp_e($assetPrefix) ?>index.php" class="brand"><?= bp_logo_svg() ?><span>BioPulse</span></a>
+            <a href="<?= bp_e($assetPrefix) ?>index.php" class="brand" aria-label="BioPulse home"><?= bp_logo_svg($assetPrefix) ?></a>
             <?php if ($actionsHtml !== ''): ?>
             <div class="public-nav-actions">
                 <?= $actionsHtml ?>
@@ -129,6 +131,8 @@ function bp_render_header(string $title, string $active = 'dashboard', array $op
     <meta name="color-scheme" content="dark light">
     <meta name="theme-color" content="<?= bp_e($themeColor) ?>" id="bp-theme-color">
     <meta name="csrf-token" content="<?= bp_e($csrf) ?>">
+    <link rel="icon" type="image/png" href="assets/img/favicon.png">
+    <link rel="apple-touch-icon" href="assets/img/favicon.png">
     <title><?= bp_e($title) ?> — BioPulse</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -154,9 +158,8 @@ function bp_render_header(string $title, string $active = 'dashboard', array $op
 <div class="app-shell">
     <aside class="sidebar" id="bp-sidebar" aria-label="Primary Navigation">
         <div class="sidebar-head">
-            <a href="dashboard.php" class="brand">
+            <a href="dashboard.php" class="brand" aria-label="BioPulse dashboard">
                 <?= bp_logo_svg() ?>
-                <span>BioPulse</span>
             </a>
             <button type="button" class="icon-btn sidebar-close" id="sidebar-close" aria-label="Close menu">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>

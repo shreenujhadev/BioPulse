@@ -211,7 +211,22 @@ code {
     letter-spacing: -0.03em;
 }
 .brand:hover { color: var(--text); }
-.bp-logo-mark { color: var(--accent); flex-shrink: 0; }
+.bp-brand-logo {
+    height: 30px;
+    width: auto;
+    display: block;
+    object-fit: contain;
+    transition: opacity 0.18s ease, transform 0.18s var(--ease);
+}
+.brand:hover .bp-brand-logo { opacity: 0.92; }
+.sidebar-head .bp-brand-logo { height: 28px; }
+.bp-logo-dark { display: none; }
+.bp-logo-light { display: block; }
+html.dark-mode .bp-logo-dark { display: block; }
+html.dark-mode .bp-logo-light { display: none; }
+@media (max-width: 480px) {
+    .bp-brand-logo { height: 25px; }
+}
 
 /* ============================================================================
    Buttons & Controls
