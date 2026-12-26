@@ -231,7 +231,7 @@ bp_render_header('Settings', 'profile', [
                     </span>
                     <span class="pref-card-body">
                         <strong>Dark Mode</strong>
-                        <span>Default midnight charcoal palette</span>
+                        <span>Default midnight ink palette</span>
                     </span>
                     <span class="pref-check" aria-hidden="true"></span>
                 </button>
@@ -242,7 +242,7 @@ bp_render_header('Settings', 'profile', [
                     </span>
                     <span class="pref-card-body">
                         <strong>Light Mode</strong>
-                        <span>Clean off-white daylight palette</span>
+                        <span>Warm stone daylight palette</span>
                     </span>
                     <span class="pref-check" aria-hidden="true"></span>
                 </button>

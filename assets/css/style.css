@@ -1,36 +1,37 @@
 /* ============================================================================
    BioPulse Design System
    Apple-inspired minimalism × calm modern healthcare SaaS
-   Midnight Charcoal, Cool Steel Grey & Vibrant Coral Orange identity.
+   Nocturne & Patina: Midnight Ink, Mineral Sage, Muted Copper, Warm Stone & Deep Patina.
    ============================================================================ */
 
 :root {
-    /* Surfaces & Neutrals (Light — Soft Off-White pairing with Midnight Charcoal) */
-    --bg: #f4f5f7;
-    --surface: #ffffff;
-    --surface-2: #ebeef2;
-    --surface-3: #dfe4ea;
-    --topbar-bg: rgba(244, 245, 247, 0.86);
+    /* Surfaces & Neutrals (Light — Warm Stone daylight palette) */
+    --bg: #eae7df;
+    --surface: #f6f4ef;
+    --surface-2: #e2ded5;
+    --surface-3: #d6d1c6;
+    --topbar-bg: rgba(234, 231, 223, 0.88);
 
-    /* Text (Midnight Charcoal ink + accessible Cool Steel Grey) */
-    --text: #17191c;
-    --text-secondary: #2e3338;
-    --text-muted: #59636e;
-    --text-subtle: #76818c;
+    /* Text (Midnight Ink + Deep Patina / Mineral Sage neutrals) */
+    --text: #1c2326;
+    --text-secondary: #2e393d;
+    --text-muted: #53675f;
+    --text-subtle: #687770;
 
-    /* Borders & Hairlines (Muted Cool Steel Grey) */
-    --border: #dce1e6;
-    --border-strong: #c4ccd4;
+    /* Borders & Hairlines (Muted Warm Stone / Mineral Sage) */
+    --border: #d4cfc4;
+    --border-strong: #bab5a8;
 
-    /* Brand Palette (Midnight Charcoal, Cool Steel Grey & Vibrant Coral Orange) */
-    --accent: #ff4b32;
-    --accent-ink: #c92f19;
-    --accent-secondary: #929da7;
-    --accent-hover: #ff614a;
-    --accent-active: #e03b23;
-    --accent-soft: rgba(255, 75, 50, 0.11);
-    --accent-ring: rgba(255, 75, 50, 0.24);
-    --accent-text: #17191c;
+    /* Brand Palette — Nocturne & Patina */
+    --accent: #b98263;
+    --accent-ink: #8e5b40;
+    --accent-secondary: #53675f;
+    --accent-hover: #a67052;
+    --accent-active: #956246;
+    --accent-soft: rgba(185, 130, 99, 0.14);
+    --accent-ring: rgba(185, 130, 99, 0.26);
+    --accent-text: #1c2326;
+    --patina-soft: rgba(83, 103, 95, 0.11);
 
     /* Semantic Status Colors (kept distinct from Coral brand accent) */
     --danger: #b91c1c;
@@ -78,54 +79,55 @@
     --duration: 0.2s;
 
     /* Select chevron */
-    --select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%2359636e' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+    --select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%2353675f' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
 }
 
 html.dark-mode,
 body.dark-mode {
-    --bg: #17191c;
-    --surface: #1f2227;
-    --surface-2: #272b31;
-    --surface-3: #31363e;
-    --topbar-bg: rgba(23, 25, 28, 0.86);
+    --bg: #1c2326;
+    --surface: #232b2e;
+    --surface-2: #2a3437;
+    --surface-3: #333f43;
+    --topbar-bg: rgba(28, 35, 38, 0.86);
 
-    --text: #f2f4f6;
-    --text-secondary: #cfd6dc;
-    --text-muted: #929da7;
-    --text-subtle: #707a84;
+    --text: #eae7df;
+    --text-secondary: #cfd4ce;
+    --text-muted: #a1ada5;
+    --text-subtle: #7f8d85;
 
-    --border: #2b3037;
-    --border-strong: #3a4049;
+    --border: #313b3e;
+    --border-strong: #414e52;
 
-    --accent: #ff4b32;
-    --accent-ink: #ff6b57;
-    --accent-secondary: #929da7;
-    --accent-hover: #ff614a;
-    --accent-active: #e03b23;
-    --accent-soft: rgba(255, 75, 50, 0.14);
-    --accent-ring: rgba(255, 75, 50, 0.28);
-    --accent-text: #17191c;
+    --accent: #b98263;
+    --accent-ink: #c99679;
+    --accent-secondary: #53675f;
+    --accent-hover: #c79273;
+    --accent-active: #a67052;
+    --accent-soft: rgba(185, 130, 99, 0.15);
+    --accent-ring: rgba(185, 130, 99, 0.3);
+    --accent-text: #1c2326;
+    --patina-soft: rgba(83, 103, 95, 0.22);
 
-    --danger: #f87171;
-    --danger-hover: #ef4444;
-    --danger-soft: rgba(248, 113, 113, 0.13);
-    --danger-border: rgba(248, 113, 113, 0.3);
-    --warning: #fbbf24;
-    --warning-soft: rgba(251, 191, 36, 0.13);
-    --warning-border: rgba(251, 191, 36, 0.3);
-    --success: #4ade80;
-    --success-soft: rgba(74, 222, 128, 0.12);
-    --success-border: rgba(74, 222, 128, 0.28);
-    --info: #93b4d4;
-    --info-soft: rgba(147, 180, 212, 0.13);
-    --info-border: rgba(147, 180, 212, 0.28);
+    --danger: #e57a73;
+    --danger-hover: #d8655e;
+    --danger-soft: rgba(229, 122, 115, 0.13);
+    --danger-border: rgba(229, 122, 115, 0.3);
+    --warning: #dfb365;
+    --warning-soft: rgba(223, 179, 101, 0.13);
+    --warning-border: rgba(223, 179, 101, 0.3);
+    --success: #79b495;
+    --success-soft: rgba(121, 180, 149, 0.13);
+    --success-border: rgba(121, 180, 149, 0.28);
+    --info: #8fb0be;
+    --info-soft: rgba(143, 176, 190, 0.13);
+    --info-border: rgba(143, 176, 190, 0.28);
 
-    --shadow-xs: 0 1px 1px rgba(0, 0, 0, 0.32);
-    --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.38), 0 1px 4px rgba(0, 0, 0, 0.25);
-    --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.42);
-    --shadow-lg: 0 18px 48px rgba(0, 0, 0, 0.52);
+    --shadow-xs: 0 1px 1px rgba(10, 14, 16, 0.3);
+    --shadow-sm: 0 1px 2px rgba(10, 14, 16, 0.36), 0 1px 4px rgba(10, 14, 16, 0.24);
+    --shadow-md: 0 8px 24px rgba(10, 14, 16, 0.42);
+    --shadow-lg: 0 18px 48px rgba(10, 14, 16, 0.5);
 
-    --select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%23929da7' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+    --select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%23a1ada5' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
 }
 
 /* ============================================================================
@@ -276,7 +278,7 @@ html.dark-mode .bp-logo-light { display: none; }
 .btn-primary {
     background: var(--accent);
     color: var(--accent-text);
-    box-shadow: 0 1px 3px rgba(255, 75, 50, 0.28);
+    box-shadow: 0 1px 3px rgba(185, 130, 99, 0.28);
 }
 .btn-primary:hover { background: var(--accent-hover); color: var(--accent-text); }
 .btn-primary:active { background: var(--accent-active); }
@@ -1124,8 +1126,8 @@ details.metric-info p {
     box-shadow: var(--shadow-md);
     animation: bp-enter 0.2s var(--ease);
 }
-.toast.error { background: #991b1b; color: #f2f4f6; }
-.toast.success { background: #1f2227; color: #f2f4f6; border: 1px solid var(--border-strong); }
+.toast.error { background: #7f2929; color: #eae7df; }
+.toast.success { background: #232b2e; color: #eae7df; border: 1px solid var(--border-strong); }
 
 .consent-banner {
     position: fixed;
@@ -1382,32 +1384,32 @@ details.metric-info p {
    Open canvas, ambient atmosphere, minimal borders, expressive visualizations.
    ============================================================================ */
 :root {
-    --canvas: #f4f5f7;
-    --canvas-elevated: rgba(255, 255, 255, 0.88);
-    --canvas-wash: #eaedf1;
-    --ambient-teal: rgba(255, 75, 50, 0.05);
-    --ambient-sky: rgba(146, 157, 167, 0.09);
-    --hairline: rgba(23, 25, 28, 0.08);
-    --hairline-strong: rgba(23, 25, 28, 0.14);
-    --ring-track: rgba(23, 25, 28, 0.08);
-    --ink: #17191c;
-    --ink-soft: #59636e;
-    --ink-faint: #76818c;
+    --canvas: #eae7df;
+    --canvas-elevated: rgba(246, 244, 239, 0.9);
+    --canvas-wash: #e1ddd3;
+    --ambient-teal: rgba(185, 130, 99, 0.06);
+    --ambient-sky: rgba(83, 103, 95, 0.08);
+    --hairline: rgba(28, 35, 38, 0.09);
+    --hairline-strong: rgba(28, 35, 38, 0.16);
+    --ring-track: rgba(28, 35, 38, 0.1);
+    --ink: #1c2326;
+    --ink-soft: #53675f;
+    --ink-faint: #687770;
 }
 
 html.dark-mode,
 body.dark-mode {
-    --canvas: #17191c;
-    --canvas-elevated: rgba(31, 34, 39, 0.82);
-    --canvas-wash: rgba(39, 43, 49, 0.72);
-    --ambient-teal: rgba(255, 75, 50, 0.065);
-    --ambient-sky: rgba(146, 157, 167, 0.055);
-    --hairline: rgba(146, 157, 167, 0.13);
-    --hairline-strong: rgba(146, 157, 167, 0.22);
-    --ring-track: rgba(146, 157, 167, 0.14);
-    --ink: #f2f4f6;
-    --ink-soft: #929da7;
-    --ink-faint: #707a84;
+    --canvas: #1c2326;
+    --canvas-elevated: rgba(35, 43, 46, 0.84);
+    --canvas-wash: rgba(42, 52, 55, 0.72);
+    --ambient-teal: rgba(185, 130, 99, 0.06);
+    --ambient-sky: rgba(83, 103, 95, 0.11);
+    --hairline: rgba(161, 173, 165, 0.14);
+    --hairline-strong: rgba(161, 173, 165, 0.24);
+    --ring-track: rgba(161, 173, 165, 0.15);
+    --ink: #eae7df;
+    --ink-soft: #a1ada5;
+    --ink-faint: #7f8d85;
 }
 
 /* Continuous ambient canvas for app shell */
@@ -1709,7 +1711,7 @@ body.app-body {
     position: relative;
     height: 6px;
     border-radius: 999px;
-    background: linear-gradient(90deg, #6f8ea9 0%, #929da7 24%, #34a866 48%, #e09f3e 70%, #ff4b32 100%);
+    background: linear-gradient(90deg, #6f8ea9 0%, #a1ada5 24%, #53675f 48%, #c9984c 72%, #b8564f 100%);
     opacity: 0.92;
 }
 .spectrum-pin {
@@ -2431,12 +2433,12 @@ html.dark-mode { color-scheme: dark; }
     flex-shrink: 0;
     border: 1px solid rgba(128, 128, 128, 0.25);
 }
-.swatch-dark { background: #17191c; }
-.swatch-dark .sw-bar { position: absolute; inset: 0 0 60% 0; background: #272b31; }
-.swatch-dark .sw-dot { position: absolute; right: 7px; bottom: 7px; width: 10px; height: 10px; border-radius: 50%; background: #ff4b32; }
-.swatch-light { background: #f4f5f7; }
-.swatch-light .sw-bar { position: absolute; inset: 0 0 60% 0; background: #dfe4ea; }
-.swatch-light .sw-dot { position: absolute; right: 7px; bottom: 7px; width: 10px; height: 10px; border-radius: 50%; background: #ff4b32; }
+.swatch-dark { background: #1c2326; }
+.swatch-dark .sw-bar { position: absolute; inset: 0 0 60% 0; background: #2a3437; }
+.swatch-dark .sw-dot { position: absolute; right: 7px; bottom: 7px; width: 10px; height: 10px; border-radius: 50%; background: #b98263; }
+.swatch-light { background: #eae7df; }
+.swatch-light .sw-bar { position: absolute; inset: 0 0 60% 0; background: #d6d1c6; }
+.swatch-light .sw-dot { position: absolute; right: 7px; bottom: 7px; width: 10px; height: 10px; border-radius: 50%; background: #b98263; }
 
 .unit-badge-preview {
     display: inline-flex;
