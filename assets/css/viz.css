@@ -1,0 +1,284 @@
+/* ============================================================================
+   BioPulse Reusable Health Data Visualization Library
+   Nocturne & Patina · Accessible (value + shape + label, never colour alone)
+   ============================================================================ */
+
+.viz-empty-note {
+    font-size: 0.78rem;
+    line-height: 1.5;
+    color: var(--text-muted);
+    padding: 10px 12px;
+    border-radius: 10px;
+    background: color-mix(in srgb, var(--surface-2) 65%, transparent);
+    border: 1px dashed var(--hairline-strong);
+}
+
+/* Status Pills (paired with text, never colour-only) */
+.viz-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 0.71rem;
+    font-weight: 650;
+    padding: 2px 9px;
+    border-radius: 999px;
+    white-space: nowrap;
+}
+.viz-status::before {
+    content: "";
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: currentColor;
+}
+.viz-tone-normal { color: var(--success); background: var(--success-soft); }
+.viz-tone-info { color: var(--info); background: var(--info-soft); }
+.viz-tone-warning { color: var(--warning); background: var(--warning-soft); }
+.viz-tone-danger { color: var(--danger); background: var(--danger-soft); }
+
+/* --- 1. Healthy Weight Reference Range Bar --- */
+.viz-range { display: flex; flex-direction: column; gap: 8px; }
+.viz-range-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+.viz-range-vals {
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: var(--text-secondary);
+    font-variant-numeric: tabular-nums;
+}
+.viz-range-track {
+    position: relative;
+    height: 8px;
+    border-radius: 999px;
+    background: var(--surface-3);
+}
+.viz-range-band {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    border-radius: 999px;
+    background: linear-gradient(90deg, rgba(83, 103, 95, 0.75), rgba(121, 180, 149, 0.85));
+    transition: left 0.55s var(--ease-out, ease), width 0.55s var(--ease-out, ease);
+}
+.viz-range-pin {
+    position: absolute;
+    top: 50%;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: var(--surface);
+    border: 3px solid var(--bp-copper, #b98263);
+    box-shadow: 0 0 0 3px var(--accent-soft), 0 2px 6px rgba(0, 0, 0, 0.25);
+    transform: translate(-50%, -50%);
+    transition: left 0.6s var(--ease-out, ease);
+}
+.viz-range-pin.viz-tone-normal { border-color: var(--success); }
+.viz-range-pin.viz-tone-warning { border-color: var(--warning); }
+.viz-range-pin.viz-tone-info { border-color: var(--info); }
+.viz-range-labels {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 0.68rem;
+    color: var(--text-muted);
+    flex-wrap: wrap;
+}
+
+/* --- 2. Energy Expenditure Stacked Bar (BMR vs Activity) --- */
+.viz-energy { display: flex; flex-direction: column; gap: 8px; }
+.viz-energy-track {
+    display: flex;
+    height: 10px;
+    border-radius: 999px;
+    overflow: hidden;
+    gap: 2px;
+    background: var(--surface-3);
+}
+.viz-seg-bmr {
+    background: #53675f;
+    border-radius: 999px 0 0 999px;
+    transition: width 0.65s var(--ease-out, ease);
+}
+.viz-seg-act {
+    background: #b98263;
+    border-radius: 0 999px 999px 0;
+    transition: width 0.65s var(--ease-out, ease);
+}
+.viz-energy-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 14px;
+    font-size: 0.74rem;
+    color: var(--text-muted);
+    font-variant-numeric: tabular-nums;
+}
+.viz-leg-item { display: inline-flex; align-items: center; gap: 5px; }
+.viz-leg-item strong { color: var(--text); font-weight: 600; }
+.viz-dot { width: 8px; height: 8px; border-radius: 2px; display: inline-block; flex-shrink: 0; }
+.viz-dot-bmr { background: #53675f; }
+.viz-dot-act { background: #b98263; }
+
+/* --- 3. WHR Segmented Screening Scale --- */
+.viz-whr { display: flex; flex-direction: column; gap: 7px; }
+.viz-whr-val {
+    font-size: 1.25rem;
+    font-weight: 650;
+    color: var(--ink);
+    font-variant-numeric: tabular-nums;
+}
+.viz-seg-track {
+    position: relative;
+    display: flex;
+    height: 8px;
+    border-radius: 999px;
+    overflow: visible;
+    gap: 2px;
+}
+.viz-seg { height: 100%; }
+.viz-seg:first-child { border-radius: 999px 0 0 999px; }
+.viz-seg.viz-seg-high { border-radius: 0 999px 999px 0; }
+.viz-seg-low { background: rgba(121, 180, 149, 0.8); }
+.viz-seg-mod { background: rgba(201, 152, 76, 0.82); }
+.viz-seg-high { background: rgba(184, 86, 79, 0.82); }
+.viz-seg-pin {
+    position: absolute;
+    top: 50%;
+    width: 4px;
+    height: 16px;
+    border-radius: 999px;
+    background: var(--text);
+    border: 1.5px solid var(--surface);
+    transform: translate(-50%, -50%);
+    box-shadow: var(--shadow-sm);
+    transition: left 0.55s var(--ease-out, ease);
+}
+.viz-caption { font-size: 0.69rem; color: var(--text-muted); line-height: 1.4; }
+
+/* --- 4. Progress Date-Range Filter & Window Stats --- */
+.range-filter-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 14px;
+}
+.range-pills {
+    display: inline-flex;
+    background: var(--surface-2);
+    border: 1px solid var(--hairline);
+    border-radius: 999px;
+    padding: 3px;
+    gap: 2px;
+}
+.range-pill {
+    border: none;
+    background: transparent;
+    color: var(--text-muted);
+    font-family: inherit;
+    font-size: 0.76rem;
+    font-weight: 600;
+    padding: 5px 12px;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: background 0.16s ease, color 0.16s ease;
+}
+.range-pill:hover { color: var(--text); }
+.range-pill.active {
+    background: var(--surface);
+    color: var(--text);
+    box-shadow: var(--shadow-xs);
+}
+.window-stats {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 18px;
+    font-size: 0.78rem;
+    color: var(--text-muted);
+    font-variant-numeric: tabular-nums;
+}
+.window-stats strong { color: var(--text); font-weight: 600; }
+
+/* --- 5. Meal Calorie Stacked Distribution Bar --- */
+.meal-cal-dist {
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px solid var(--hairline);
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+}
+.meal-cal-bar {
+    display: flex;
+    height: 8px;
+    border-radius: 999px;
+    overflow: hidden;
+    gap: 2px;
+    background: var(--surface-3);
+}
+.meal-cal-seg-breakfast { background: #6f8ea9; }
+.meal-cal-seg-lunch { background: #b98263; }
+.meal-cal-seg-snack { background: #a1ada5; }
+.meal-cal-seg-dinner { background: #53675f; }
+.meal-cal-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 12px;
+    font-size: 0.71rem;
+    color: var(--text-muted);
+    font-variant-numeric: tabular-nums;
+}
+.meal-cal-legend span { display: inline-flex; align-items: center; gap: 4px; }
+.meal-cal-legend i { width: 7px; height: 7px; border-radius: 2px; display: inline-block; }
+
+.week-cal-bars {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 8px;
+    align-items: end;
+    height: 92px;
+    padding: 12px 14px;
+    border-radius: 14px;
+    background: var(--surface-2);
+    border: 1px solid var(--hairline);
+    margin: 12px 0 18px;
+}
+.wcb-col {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-end;
+    height: 100%;
+    gap: 4px;
+}
+.wcb-val { font-size: 0.63rem; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+.wcb-fill {
+    width: 100%;
+    max-width: 34px;
+    border-radius: 6px 6px 3px 3px;
+    background: linear-gradient(180deg, #b98263, #53675f);
+    transition: height 0.5s var(--ease-out, ease);
+}
+.wcb-day { font-size: 0.65rem; font-weight: 600; color: var(--text-secondary); }
+
+/* Live calculator visual blocks */
+.calc-viz-box {
+    padding: 12px 14px;
+    border-radius: 12px;
+    background: var(--surface-2);
+    border: 1px solid var(--hairline);
+    margin-top: 10px;
+}
+.calc-viz-label {
+    font-size: 0.68rem;
+    font-weight: 650;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--accent-ink);
+    margin-bottom: 6px;
+}

@@ -169,6 +169,21 @@ bp_render_header('Health Calculators', 'calculators', ['user' => $user, 'units' 
                 </div>
             </div>
 
+            <div class="calc-viz-box hidden" id="res-weight-viz">
+                <div class="calc-viz-label">Weight vs Healthy Adult Reference</div>
+                <div id="res-weight-viz-body"></div>
+            </div>
+
+            <div class="calc-viz-box hidden" id="res-energy-viz">
+                <div class="calc-viz-label">Estimated Energy Expenditure Split (BMR vs Activity)</div>
+                <div id="res-energy-viz-body"></div>
+            </div>
+
+            <div class="calc-viz-box hidden" id="res-whr-viz">
+                <div class="calc-viz-label">Waist-to-Hip Ratio Screening Scale (WHO)</div>
+                <div id="res-whr-viz-body"></div>
+            </div>
+
             <div class="ai-box mt-2 hidden" id="res-note-box">
                 <div class="ai-box-label">General Wellness Note</div>
                 <div id="res-note-text"></div>
@@ -353,6 +368,54 @@ document.addEventListener('DOMContentLoaded', () => {
                 document.getElementById('res-tdee').textContent = m.tdee_kcal ? `${Math.round(m.tdee_kcal)} kcal` : 'Add age & sex';
                 document.getElementById('res-whr').textContent = m.whr_ratio ? m.whr_ratio.toFixed(2) : '—';
                 document.getElementById('res-whr-risk').textContent = m.whr_risk || 'Add waist & hip';
+
+                const wViz = document.getElementById('res-weight-viz');
+                const wBody = document.getElementById('res-weight-viz-body');
+                if (!m.is_minor && m.healthy_weight_min_kg && m.healthy_weight_max_kg) {
+                    const pad = Math.max(12, (m.healthy_weight_max_kg - m.healthy_weight_min_kg) * 0.55);
+                    const sMin = Math.max(20, m.healthy_weight_min_kg - pad);
+                    const sMax = m.healthy_weight_max_kg + pad;
+                    const span = Math.max(1, sMax - sMin);
+                    const bLeft = Math.max(0, Math.min(100, ((m.healthy_weight_min_kg - sMin) / span) * 100));
+                    const bWidth = Math.max(4, Math.min(100 - bLeft, ((m.healthy_weight_max_kg - m.healthy_weight_min_kg) / span) * 100));
+                    const wPin = Math.max(1.5, Math.min(98.5, ((std.weight_kg - sMin) / span) * 100));
+                    const st = std.weight_kg < m.healthy_weight_min_kg ? ['Below est. ref.', 'info']
+                        : (std.weight_kg > m.healthy_weight_max_kg ? ['Above est. ref.', 'warning'] : ['Within est. ref.', 'normal']);
+                    wBody.innerHTML = `<div class="viz-range"><div class="viz-range-head"><span class="viz-status viz-tone-${st[1]}">${st[0]}</span><span class="viz-range-vals">${window.BioPulse.formatWeight(std.weight_kg, u)} logged</span></div><div class="viz-range-track"><span class="viz-range-band" style="left:${bLeft.toFixed(1)}%;width:${bWidth.toFixed(1)}%"></span><span class="viz-range-pin viz-tone-${st[1]}" style="left:${wPin.toFixed(1)}%"></span></div><div class="viz-range-labels"><span>Est. ref. (BMI 18.5–24.9)</span><span>Not a personal target</span></div></div>`;
+                    wViz.classList.remove('hidden');
+                } else {
+                    wViz.classList.add('hidden');
+                }
+
+                const eViz = document.getElementById('res-energy-viz');
+                const eBody = document.getElementById('res-energy-viz-body');
+                if (m.bmr_kcal && m.tdee_kcal && m.tdee_kcal > 0) {
+                    const bmrPct = Math.max(25, Math.min(92, Math.round((m.bmr_kcal / m.tdee_kcal) * 100)));
+                    const actPct = 100 - bmrPct;
+                    const actKcal = Math.max(0, Math.round(m.tdee_kcal - m.bmr_kcal));
+                    eBody.innerHTML = `<div class="viz-energy"><div class="viz-energy-track"><span class="viz-seg-bmr" style="width:${bmrPct}%"></span><span class="viz-seg-act" style="width:${actPct}%"></span></div><div class="viz-energy-legend"><span class="viz-leg-item"><i class="viz-dot viz-dot-bmr"></i>Resting (BMR) <strong>${Math.round(m.bmr_kcal)}</strong> kcal (${bmrPct}%)</span><span class="viz-leg-item"><i class="viz-dot viz-dot-act"></i>Activity est. <strong>${actKcal}</strong> kcal (${actPct}%)</span></div></div>`;
+                    eViz.classList.remove('hidden');
+                } else {
+                    eViz.classList.add('hidden');
+                }
+
+                const rViz = document.getElementById('res-whr-viz');
+                const rBody = document.getElementById('res-whr-viz-body');
+                if (m.whr_ratio && !m.is_minor) {
+                    const sexVal = document.getElementById('c-sex').value;
+                    const c1 = sexVal === 'female' ? 0.80 : (sexVal === 'male' ? 0.90 : 0.85);
+                    const c2 = sexVal === 'female' ? 0.85 : (sexVal === 'male' ? 0.99 : 0.95);
+                    const span = 0.50;
+                    const w1 = ((c1 - 0.65) / span) * 100;
+                    const w2 = ((c2 - c1) / span) * 100;
+                    const w3 = Math.max(0, 100 - w1 - w2);
+                    const pin = Math.max(2, Math.min(98, ((m.whr_ratio - 0.65) / span) * 100));
+                    const tone = m.whr_ratio <= c1 ? 'normal' : (m.whr_ratio <= c2 ? 'warning' : 'danger');
+                    rBody.innerHTML = `<div class="viz-whr"><div class="viz-range-head"><strong class="viz-whr-val">${m.whr_ratio.toFixed(2)}</strong><span class="viz-status viz-tone-${tone}">${window.BioPulse.escapeHtml(m.whr_risk || '')}</span></div><div class="viz-seg-track"><span class="viz-seg viz-seg-low" style="width:${w1.toFixed(1)}%"></span><span class="viz-seg viz-seg-mod" style="width:${w2.toFixed(1)}%"></span><span class="viz-seg viz-seg-high" style="width:${w3.toFixed(1)}%"></span><span class="viz-seg-pin" style="left:${pin.toFixed(1)}%"></span></div><div class="viz-caption">Screening indicator only — not a clinical diagnosis.</div></div>`;
+                    rViz.classList.remove('hidden');
+                } else {
+                    rViz.classList.add('hidden');
+                }
 
                 const noteBox = document.getElementById('res-note-box');
                 noteBox.classList.remove('hidden');

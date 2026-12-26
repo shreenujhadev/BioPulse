@@ -106,9 +106,55 @@ document.addEventListener('DOMContentLoaded', () => {
         }
         const p = record.plan;
         const tips = Array.isArray(p.daily_tips) ? p.daily_tips.map(t => `<li>${esc(t)}</li>`).join('') : '';
+        // Helper: parse explicit kcal ONLY when returned by the API (never invent calories)
+        function parseExplicitKcal(text) {
+            const m = String(text || '').match(/(\d{2,4})\s*k?cal/i);
+            return m ? Number(m[1]) : null;
+        }
+
+        const dayCalVals = p.days.map(d => Number(d.approx_calories) || 0);
+        const maxDayCal = Math.max(...dayCalVals, 0);
+        const weekBarHtml = maxDayCal > 0
+            ? `<div class="week-cal-bars" role="img" aria-label="Estimated daily calorie comparison across 7 days">
+                ${p.days.map((d, idx) => {
+                    const c = dayCalVals[idx];
+                    const h = c > 0 ? Math.max(18, Math.round((c / maxDayCal) * 100)) : 8;
+                    const shortDay = esc((d.day || ('D' + (idx + 1))).replace(/^Day\s*/i, 'D'));
+                    return `<div class="wcb-col" title="${esc(d.day || '')}: ${c > 0 ? '~' + c + ' kcal est.' : 'Not specified'}">
+                        <span class="wcb-val">${c > 0 ? c : '—'}</span>
+                        <span class="wcb-fill" style="height:${h}%;"></span>
+                        <span class="wcb-day">${shortDay}</span>
+                    </div>`;
+                }).join('')}
+            </div>`
+            : '';
+
         const daysHtml = p.days.map(d => {
             const lunch = d.lunch || {};
             const lunchNutri = lunch.nutrition || lunch.macros || '';
+            const slotMeta = [
+                ['breakfast', 'Breakfast', '#6f8ea9'],
+                ['lunch', 'Lunch', '#b98263'],
+                ['snack', 'Evening Snack', '#a1ada5'],
+                ['dinner', 'Dinner', '#53675f'],
+            ];
+            const calParts = slotMeta.map(([key, label, col]) => {
+                const m = d[key] || {};
+                return { key, label, col, kcal: parseExplicitKcal(m.nutrition || m.macros || '') };
+            });
+            const knownParts = calParts.filter(x => x.kcal !== null && x.kcal > 0);
+            const sumKnown = knownParts.reduce((a, b) => a + b.kcal, 0);
+            const distHtml = knownParts.length >= 2 && sumKnown > 0
+                ? `<div class="meal-cal-dist" role="img" aria-label="Explicit calorie distribution across meals">
+                    <div class="meal-cal-bar">
+                        ${calParts.filter(x => x.kcal > 0).map(x => `<span class="meal-cal-seg-${x.key}" style="width:${((x.kcal / sumKnown) * 100).toFixed(1)}%"></span>`).join('')}
+                    </div>
+                    <div class="meal-cal-legend">
+                        ${calParts.map(x => `<span><i style="background:${x.col}"></i>${x.label}: ${x.kcal !== null ? x.kcal + ' kcal' : 'Not specified'}</span>`).join('')}
+                    </div>
+                </div>`
+                : '';
+
             const sideSlots = ['breakfast', 'snack', 'dinner'].map(slot => {
                 const m = d[slot] || {};
                 const label = slot === 'snack' ? 'Evening Snack' : slot.charAt(0).toUpperCase() + slot.slice(1);
@@ -136,6 +182,7 @@ document.addEventListener('DOMContentLoaded', () => {
                         ${sideSlots}
                     </div>
                 </div>
+                ${distHtml}
             </article>`;
         }).join('');
 
@@ -151,6 +198,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 </div>
                 ${record.safety_note ? `<div class="alert alert-warning">${esc(record.safety_note)}</div>` : ''}
                 ${p.summary ? `<p class="small muted ds-prose">${esc(p.summary)}</p>` : ''}
+                ${weekBarHtml}
                 <div class="stack" style="gap:18px;">${daysHtml}</div>
                 ${tips ? `<div class="ai-box mt-3"><div class="ai-box-label">General Tips</div><ul style="margin:6px 0 0 18px; padding:0;">${tips}</ul></div>` : ''}
             </div>

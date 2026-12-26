@@ -12,6 +12,7 @@ $records = bp_all_assessments($conn, $userId, 100);
 
 $chron = array_reverse($records);
 $labels = array_map(static fn($r) => date('M j, Y', strtotime($r['recorded_date'] ?: $r['created_at'])), $chron);
+$isoDates = array_map(static fn($r) => date('Y-m-d', strtotime($r['recorded_date'] ?: $r['created_at'])), $chron);
 $weights = array_map(static fn($r) => round((float)$r['weight_kg'], 1), $chron);
 $bmis = array_map(static fn($r) => round((float)$r['bmi_score'], 1), $chron);
 
@@ -77,7 +78,17 @@ bp_render_header('Progress Tracker', 'progress', ['charts' => true, 'gsap' => tr
         </div>
         <span class="badge badge-neutral" id="prog-w-unit"></span>
     </div>
-    <div class="chart-box"><canvas id="progWeightChart"></canvas></div>
+    <div class="range-filter-bar">
+        <div class="range-pills" role="group" aria-label="Filter date range">
+            <button type="button" class="range-pill active" data-range="all">All</button>
+            <button type="button" class="range-pill" data-range="90">90D</button>
+            <button type="button" class="range-pill" data-range="30">30D</button>
+            <button type="button" class="range-pill" data-range="7">7D</button>
+        </div>
+        <div class="window-stats" id="prog-window-stats"></div>
+    </div>
+    <div class="chart-box" id="prog-w-box"><canvas id="progWeightChart"></canvas></div>
+    <div class="viz-empty-note hidden" id="prog-range-empty">Fewer than 2 recorded assessments fall in this date window. Select a wider range or log a new assessment to plot a curve.</div>
 </section>
 
 <!-- Golden-Ratio BMI Chart + Chronological Summary -->
@@ -170,21 +181,65 @@ bp_render_header('Progress Tracker', 'progress', ['charts' => true, 'gsap' => tr
 <script>
 document.addEventListener('DOMContentLoaded', () => {
     const labels = <?= json_encode($labels) ?>;
+    const isoDates = <?= json_encode($isoDates) ?>;
     const weightsKg = <?= json_encode($weights) ?>;
     const bmis = <?= json_encode($bmis) ?>;
     const diffKg = <?= json_encode($oldest && $newest ? round((float)$newest['weight_kg'] - (float)$oldest['weight_kg'], 2) : null) ?>;
+    let activeDays = 'all';
+
+    function filterIndices() {
+        if (activeDays === 'all') return labels.map((_, i) => i);
+        const cutoff = new Date();
+        cutoff.setHours(0, 0, 0, 0);
+        cutoff.setDate(cutoff.getDate() - Number(activeDays));
+        return isoDates.reduce((acc, d, i) => {
+            if (new Date(d + 'T00:00:00') >= cutoff) acc.push(i);
+            return acc;
+        }, []);
+    }
 
     let wc, bc;
     function draw() {
         const u = window.BioPulse.getUnits();
+        const unitLabel = u === 'imperial' ? 'lbs' : 'kg';
         const diffEl = document.getElementById('cmp-weight-diff');
         if (diffEl && diffKg !== null) {
             const val = u === 'imperial' ? diffKg * 2.20462262 : diffKg;
-            diffEl.textContent = `${val > 0 ? '+' : ''}${val.toFixed(1)} ${u === 'imperial' ? 'lbs' : 'kg'}`;
+            diffEl.textContent = `${val > 0 ? '+' : ''}${val.toFixed(1)} ${unitLabel}`;
         }
+
+        const idxs = filterIndices();
+        const fLabels = idxs.map(i => labels[i]);
+        const fWeights = idxs.map(i => u === 'imperial' ? +(weightsKg[i] * 2.20462262).toFixed(1) : weightsKg[i]);
+        const fBmis = idxs.map(i => bmis[i]);
+
+        const statsEl = document.getElementById('prog-window-stats');
+        if (statsEl) {
+            if (fWeights.length > 0) {
+                const mn = Math.min(...fWeights).toFixed(1);
+                const mx = Math.max(...fWeights).toFixed(1);
+                const avg = (fWeights.reduce((a, b) => a + b, 0) / fWeights.length).toFixed(1);
+                const delta = fWeights.length > 1 ? fWeights[fWeights.length - 1] - fWeights[0] : null;
+                statsEl.innerHTML = `<span>${fWeights.length} pt${fWeights.length === 1 ? '' : 's'}</span>`
+                    + `<span>Min <strong>${mn}</strong></span>`
+                    + `<span>Max <strong>${mx}</strong></span>`
+                    + `<span>Avg <strong>${avg} ${unitLabel}</strong></span>`
+                    + (delta !== null ? `<span>Delta <strong>${delta > 0 ? '+' : ''}${delta.toFixed(1)} ${unitLabel}</strong></span>` : '');
+            } else {
+                statsEl.innerHTML = '<span>0 records in window</span>';
+            }
+        }
+
+        const emptyNote = document.getElementById('prog-range-empty');
+        const wBox = document.getElementById('prog-w-box');
+        if (emptyNote && wBox) {
+            const tooFew = fLabels.length < 2;
+            emptyNote.classList.toggle('hidden', !tooFew);
+            wBox.classList.toggle('hidden', tooFew && fLabels.length === 0);
+        }
+
         if (typeof Chart === 'undefined') return;
         const isDark = document.documentElement.classList.contains('dark-mode');
-        const unitLabel = u === 'imperial' ? 'lbs' : 'kg';
         document.getElementById('prog-w-unit').textContent = unitLabel;
         const accent = '#b98263';
         const secondary = isDark ? '#a1ada5' : '#53675f';
@@ -192,7 +247,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (bc) bc.destroy();
         const wCtx = document.getElementById('progWeightChart').getContext('2d');
         const bCtx = document.getElementById('progBmiChart').getContext('2d');
-        const wGrad = wCtx.createLinearGradient(0, 0, 0, 240);
+        const wGrad = wCtx.createLinearGradient(0, 0, 0, 290);
         wGrad.addColorStop(0, isDark ? 'rgba(185,130,99,0.3)' : 'rgba(185,130,99,0.22)');
         wGrad.addColorStop(1, 'rgba(185,130,99,0)');
         const bGrad = bCtx.createLinearGradient(0, 0, 0, 240);
@@ -203,9 +258,9 @@ document.addEventListener('DOMContentLoaded', () => {
         wc = new Chart(wCtx, {
             type: 'line',
             data: {
-                labels,
+                labels: fLabels,
                 datasets: [{
-                    data: weightsKg.map(k => u === 'imperial' ? +(k * 2.20462262).toFixed(1) : k),
+                    data: fWeights,
                     borderColor: accent,
                     borderWidth: 2.2,
                     backgroundColor: wGrad,
@@ -224,9 +279,9 @@ document.addEventListener('DOMContentLoaded', () => {
         bc = new Chart(bCtx, {
             type: 'line',
             data: {
-                labels,
+                labels: fLabels,
                 datasets: [{
-                    data: bmis,
+                    data: fBmis,
                     borderColor: secondary,
                     borderWidth: 2.2,
                     backgroundColor: bGrad,
@@ -243,6 +298,14 @@ document.addEventListener('DOMContentLoaded', () => {
             plugins,
         });
     }
+
+    document.querySelectorAll('.range-pill').forEach(btn => {
+        btn.addEventListener('click', () => {
+            activeDays = btn.getAttribute('data-range');
+            document.querySelectorAll('.range-pill').forEach(b => b.classList.toggle('active', b === btn));
+            draw();
+        });
+    });
     draw();
     window.addEventListener('biopulse:units', draw);
     window.addEventListener('biopulse:theme', draw);

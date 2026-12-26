@@ -2,6 +2,7 @@
 require_once __DIR__ . '/includes/bootstrap.php';
 require_once __DIR__ . '/config/db.php';
 require_once __DIR__ . '/includes/health.php';
+require_once __DIR__ . '/includes/viz.php';
 require_once __DIR__ . '/includes/layout.php';
 
 bp_require_auth_page($conn);
@@ -187,28 +188,29 @@ bp_render_header('Dashboard', 'dashboard', ['charts' => true, 'gsap' => true, 'u
                 </div>
 
                 <div class="bento-tile bento-spotlight">
-                    <span class="bento-kicker"><?= !$isMinor ? 'Healthy Ref.' : 'WHR Ratio' ?></span>
-                    <div class="bento-mid">
-                        <?php if (!$isMinor && !empty($latest['healthy_weight_min_kg']) && !empty($latest['healthy_weight_max_kg'])): ?>
-                            <span data-range-min-kg="<?= bp_e($latest['healthy_weight_min_kg']) ?>" data-range-max-kg="<?= bp_e($latest['healthy_weight_max_kg']) ?>">
-                                <?= bp_e(bp_format_weight((float)$latest['healthy_weight_min_kg'], $units)) ?> – <?= bp_e(bp_format_weight((float)$latest['healthy_weight_max_kg'], $units)) ?>
-                            </span>
-                        <?php elseif (!empty($latest['whr_ratio'])): ?>
-                            <?= bp_e($latest['whr_ratio']) ?>
-                        <?php else: ?>
-                            —
-                        <?php endif; ?>
-                    </div>
-                    <div class="bento-foot">
-                        <span class="muted tiny"><?= !$isMinor ? 'Adult BMI 18.5–24.9 band' : 'Adult bands not applied <18' ?></span>
-                    </div>
+                    <span class="bento-kicker"><?= !$isMinor ? 'Weight vs Healthy Ref.' : 'WHR Screening' ?></span>
+                    <?php if (!$isMinor): ?>
+                        <?= bp_viz_weight_range(
+                            (float)$latest['weight_kg'],
+                            !empty($latest['healthy_weight_min_kg']) ? (float)$latest['healthy_weight_min_kg'] : null,
+                            !empty($latest['healthy_weight_max_kg']) ? (float)$latest['healthy_weight_max_kg'] : null,
+                            $units,
+                            false
+                        ) ?>
+                    <?php else: ?>
+                        <?= bp_viz_whr_scale(
+                            !empty($latest['whr_ratio']) ? (float)$latest['whr_ratio'] : null,
+                            $user['sex'] ?? null,
+                            $latestAge
+                        ) ?>
+                    <?php endif; ?>
                 </div>
             </div>
 
             <!-- Wide Patina Energy Signature Tile -->
             <div class="bento-tile bento-energy bento-spotlight">
                 <div class="bento-energy-head">
-                    <span class="bento-kicker">Energy Signature</span>
+                    <span class="bento-kicker">Energy Expenditure</span>
                     <span class="tiny muted">Mifflin-St Jeor est.</span>
                 </div>
                 <div class="bento-energy-cols">
@@ -226,19 +228,17 @@ bp_render_header('Dashboard', 'dashboard', ['charts' => true, 'gsap' => true, 'u
                         </div>
                     </div>
                 </div>
-                <?php if ($bmrSharePct !== null): ?>
-                <div class="energy-split">
-                    <div class="energy-split-bar" role="presentation">
-                        <span class="energy-seg-bmr" style="width: <?= $bmrSharePct ?>%"></span>
-                        <span class="energy-seg-act" style="width: <?= 100 - $bmrSharePct ?>%"></span>
-                    </div>
-                    <div class="energy-split-labels">
-                        <span>Resting <?= $bmrSharePct ?>%</span>
-                        <span>Activity <?= 100 - $bmrSharePct ?>%</span>
-                    </div>
-                </div>
-                <?php endif; ?>
+                <?= bp_viz_energy_bar(
+                    !empty($latest['bmr_kcal']) ? (float)$latest['bmr_kcal'] : null,
+                    !empty($latest['tdee_kcal']) ? (float)$latest['tdee_kcal'] : null
+                ) ?>
             </div>
+            <?php if (!$isMinor && !empty($latest['whr_ratio'])): ?>
+            <div class="bento-tile bento-spotlight">
+                <span class="bento-kicker">Waist-to-Hip Ratio (WHO Screening)</span>
+                <?= bp_viz_whr_scale((float)$latest['whr_ratio'], $user['sex'] ?? null, $latestAge) ?>
+            </div>
+            <?php endif; ?>
         </div>
     </section>
 
