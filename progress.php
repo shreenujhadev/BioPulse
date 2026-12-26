@@ -153,41 +153,57 @@ document.addEventListener('DOMContentLoaded', () => {
         const secondary = isDark ? '#a1ada5' : '#53675f';
         if (wc) wc.destroy();
         if (bc) bc.destroy();
-        wc = new Chart(document.getElementById('progWeightChart'), {
+        const wCtx = document.getElementById('progWeightChart').getContext('2d');
+        const bCtx = document.getElementById('progBmiChart').getContext('2d');
+        const wGrad = wCtx.createLinearGradient(0, 0, 0, 240);
+        wGrad.addColorStop(0, isDark ? 'rgba(185,130,99,0.3)' : 'rgba(185,130,99,0.22)');
+        wGrad.addColorStop(1, 'rgba(185,130,99,0)');
+        const bGrad = bCtx.createLinearGradient(0, 0, 0, 240);
+        bGrad.addColorStop(0, isDark ? 'rgba(161,173,165,0.26)' : 'rgba(83,103,95,0.22)');
+        bGrad.addColorStop(1, 'rgba(83,103,95,0)');
+        const plugins = window.BioPulse.crosshairPlugin ? [window.BioPulse.crosshairPlugin] : [];
+
+        wc = new Chart(wCtx, {
             type: 'line',
             data: {
                 labels,
                 datasets: [{
                     data: weightsKg.map(k => u === 'imperial' ? +(k * 2.20462262).toFixed(1) : k),
                     borderColor: accent,
-                    borderWidth: 2,
-                    backgroundColor: isDark ? 'rgba(185,130,99,0.2)' : 'rgba(185,130,99,0.14)',
+                    borderWidth: 2.2,
+                    backgroundColor: wGrad,
                     fill: true,
-                    tension: 0.32,
+                    tension: 0.38,
                     pointRadius: 3.5,
-                    pointHoverRadius: 5.5,
+                    pointHoverRadius: 6,
+                    pointHoverBorderWidth: 2.5,
+                    pointHoverBorderColor: isDark ? '#232b2e' : '#f6f4ef',
                     pointBackgroundColor: accent,
                 }],
             },
             options: window.BioPulse.chartOptions(unitLabel),
+            plugins,
         });
-        bc = new Chart(document.getElementById('progBmiChart'), {
+        bc = new Chart(bCtx, {
             type: 'line',
             data: {
                 labels,
                 datasets: [{
                     data: bmis,
                     borderColor: secondary,
-                    borderWidth: 2,
-                    backgroundColor: isDark ? 'rgba(161,173,165,0.18)' : 'rgba(83,103,95,0.16)',
+                    borderWidth: 2.2,
+                    backgroundColor: bGrad,
                     fill: true,
-                    tension: 0.32,
+                    tension: 0.38,
                     pointRadius: 3.5,
-                    pointHoverRadius: 5.5,
+                    pointHoverRadius: 6,
+                    pointHoverBorderWidth: 2.5,
+                    pointHoverBorderColor: isDark ? '#232b2e' : '#f6f4ef',
                     pointBackgroundColor: secondary,
                 }],
             },
             options: window.BioPulse.chartOptions('kg/m²'),
+            plugins,
         });
     }
     draw();

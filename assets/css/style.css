@@ -2515,3 +2515,377 @@ details.metric-info[open] p { animation: bp-enter 0.18s var(--ease) both; }
     .page-content { animation: none !important; }
     .account-dropdown { transition: none !important; }
 }
+
+/* ============================================================================
+   BioPulse Premium Visual Experience & Fluid Motion System
+   Nocturne & Patina ambient lighting, pulse motifs, depth & fluid transitions
+   ============================================================================ */
+:root {
+    --ease-fluid: cubic-bezier(0.22, 1, 0.36, 1);
+    --ease-spring: cubic-bezier(0.34, 1.32, 0.64, 1);
+    --dur-micro: 180ms;
+    --dur-ui: 280ms;
+    --dur-expressive: 720ms;
+    --orb-copper: rgba(185, 130, 99, 0.14);
+    --orb-patina: rgba(83, 103, 95, 0.18);
+    --orb-sage: rgba(161, 173, 165, 0.13);
+    --rim-light: rgba(255, 255, 255, 0.65);
+    --grain-dot: rgba(28, 35, 38, 0.045);
+}
+html.dark-mode,
+body.dark-mode {
+    --orb-copper: rgba(185, 130, 99, 0.16);
+    --orb-patina: rgba(83, 103, 95, 0.24);
+    --orb-sage: rgba(161, 173, 165, 0.09);
+    --rim-light: rgba(234, 231, 223, 0.075);
+    --grain-dot: rgba(234, 231, 223, 0.032);
+}
+
+/* Scroll Progress Hairline */
+.bp-scroll-progress {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 2px;
+    z-index: 95;
+    transform-origin: left center;
+    transform: scaleX(0);
+    background: linear-gradient(90deg, #53675f 0%, #b98263 100%);
+    pointer-events: none;
+}
+
+/* Atmospheric Ambient Layer (GPU-composited, behind all content) */
+.bp-ambient {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    overflow: hidden;
+    pointer-events: none;
+}
+.bp-orb {
+    position: absolute;
+    border-radius: 50%;
+    filter: blur(76px);
+    will-change: transform;
+}
+.bp-orb-copper {
+    width: 46vw;
+    height: 46vw;
+    max-width: 620px;
+    max-height: 620px;
+    top: -16%;
+    right: -10%;
+    background: radial-gradient(circle, var(--orb-copper) 0%, transparent 70%);
+    animation: bp-drift-a 22s ease-in-out infinite alternate;
+}
+.bp-orb-patina {
+    width: 50vw;
+    height: 50vw;
+    max-width: 680px;
+    max-height: 680px;
+    bottom: -20%;
+    left: -14%;
+    background: radial-gradient(circle, var(--orb-patina) 0%, transparent 72%);
+    animation: bp-drift-b 26s ease-in-out infinite alternate;
+}
+.bp-orb-sage {
+    width: 34vw;
+    height: 34vw;
+    max-width: 460px;
+    max-height: 460px;
+    top: 38%;
+    left: 42%;
+    background: radial-gradient(circle, var(--orb-sage) 0%, transparent 72%);
+    animation: bp-drift-c 30s ease-in-out infinite alternate;
+}
+.bp-ambient-grain {
+    position: absolute;
+    inset: 0;
+    background-image: radial-gradient(var(--grain-dot) 1px, transparent 1px);
+    background-size: 26px 26px;
+    opacity: 0.72;
+}
+@keyframes bp-drift-a {
+    0% { transform: translate3d(0, 0, 0) scale(1); }
+    100% { transform: translate3d(-44px, 38px, 0) scale(1.08); }
+}
+@keyframes bp-drift-b {
+    0% { transform: translate3d(0, 0, 0) scale(1); }
+    100% { transform: translate3d(52px, -36px, 0) scale(1.06); }
+}
+@keyframes bp-drift-c {
+    0% { transform: translate3d(0, 0, 0) scale(1); }
+    100% { transform: translate3d(-32px, -28px, 0) scale(1.1); }
+}
+
+/* Lift foreground content above ambient layer */
+.app-shell, .public-header, main, .auth-wrap, .legal-doc {
+    position: relative;
+    z-index: 1;
+}
+
+/* Subtle top specular rim on elevated surfaces */
+.panel, .stat-tile, .feature-card, .hero-preview, .auth-card, .dash-overview, .dash-chart-stage, .dash-empty, .day-card {
+    box-shadow: inset 0 1px 0 var(--rim-light), var(--shadow-sm);
+}
+
+/* Button Tactile Polish & Copper Sheen Sweep */
+.btn-primary {
+    position: relative;
+    overflow: hidden;
+    transition: transform var(--dur-micro) var(--ease-spring),
+                background var(--dur-micro) ease,
+                box-shadow var(--dur-ui) var(--ease-fluid);
+}
+.btn-primary::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(110deg, transparent 25%, rgba(255, 255, 255, 0.24) 50%, transparent 75%);
+    transform: translateX(-120%);
+    transition: transform 0.58s var(--ease-fluid);
+    pointer-events: none;
+}
+.btn-primary:hover {
+    transform: translateY(-1.5px);
+    box-shadow: 0 6px 20px rgba(185, 130, 99, 0.34);
+}
+.btn-primary:hover::after { transform: translateX(120%); }
+.btn-primary:active { transform: translateY(0) scale(0.975); }
+.btn-secondary:hover, .btn-ghost:hover { transform: translateY(-1px); }
+.btn-secondary:active, .btn-ghost:active { transform: scale(0.975); }
+
+/* Animated Sidebar Active Indicator & Icon Nudge */
+.nav-item svg { transition: transform var(--dur-micro) var(--ease-spring), opacity var(--dur-micro) ease; }
+.nav-item:hover svg { transform: translateX(1.5px) scale(1.04); opacity: 1; }
+.nav-item.active::before {
+    animation: bp-nav-bar 0.28s var(--ease-spring) both;
+}
+@keyframes bp-nav-bar {
+    from { transform: scaleY(0.25); opacity: 0; }
+    to { transform: scaleY(1); opacity: 1; }
+}
+
+/* Springy Account Dropdown */
+.account-dropdown {
+    transition: opacity 0.2s var(--ease-fluid), transform 0.26s var(--ease-spring), visibility 0.2s;
+    transform: translateY(-8px) scale(0.94);
+}
+.account-dropdown.open {
+    transform: translateY(0) scale(1);
+}
+
+/* Interactive Card Depth */
+.feature-card:hover, .stat-tile:hover {
+    transform: translateY(-3px);
+    box-shadow: inset 0 1px 0 var(--rim-light), var(--shadow-md);
+}
+.dash-shortcut:hover {
+    transform: translateY(-2px);
+    background: color-mix(in srgb, var(--surface) 88%, var(--patina-soft) 12%);
+}
+
+/* Landing Layered Hero Stage & Floating Accent */
+.hero-stage {
+    position: relative;
+    will-change: transform;
+}
+.hero-halo {
+    position: absolute;
+    inset: -18px -18px -10px -18px;
+    border-radius: 28px;
+    background: radial-gradient(circle at 75% 25%, rgba(185, 130, 99, 0.22), transparent 60%),
+                radial-gradient(circle at 20% 80%, rgba(83, 103, 95, 0.24), transparent 65%);
+    filter: blur(22px);
+    z-index: 0;
+    animation: bp-float-slow 8s ease-in-out infinite alternate;
+    pointer-events: none;
+}
+.hero-preview {
+    position: relative;
+    z-index: 1;
+    transition: transform 0.32s var(--ease-fluid), box-shadow 0.32s var(--ease-fluid);
+}
+.hero-preview:hover {
+    transform: translateY(-3px);
+    box-shadow: inset 0 1px 0 var(--rim-light), var(--shadow-lg);
+}
+.hero-float-chip {
+    position: absolute;
+    bottom: -14px;
+    right: 18px;
+    z-index: 2;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 14px;
+    border-radius: 999px;
+    background: var(--surface);
+    border: 1px solid var(--border-strong);
+    box-shadow: var(--shadow-md);
+    font-size: 0.74rem;
+    font-weight: 600;
+    color: var(--text);
+    animation: bp-float-chip 6.5s ease-in-out infinite alternate;
+}
+.hero-chip-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 0 4px var(--accent-soft);
+}
+@keyframes bp-float-slow {
+    0% { transform: translate3d(0, 0, 0); }
+    100% { transform: translate3d(0, -10px, 0); }
+}
+@keyframes bp-float-chip {
+    0% { transform: translate3d(0, 0, 0); }
+    100% { transform: translate3d(0, -6px, 0); }
+}
+
+/* Flowing ECG Pulse-Line Dividers */
+.pulse-divider {
+    max-width: 1140px;
+    margin: -10px auto 12px;
+    padding: 0 24px;
+    height: 54px;
+    overflow: hidden;
+}
+.pulse-divider svg { width: 100%; height: 100%; display: block; }
+.pulse-draw-path {
+    stroke-dasharray: 1400;
+    stroke-dashoffset: 1400;
+    animation: bp-pulse-draw 1.8s var(--ease-fluid) 0.15s forwards;
+}
+@keyframes bp-pulse-draw {
+    to { stroke-dashoffset: 0; }
+}
+.dash-pulse-divider {
+    max-width: 100%;
+    margin: -18px 0 14px;
+    padding: 0;
+    height: 30px;
+}
+
+/* Enhanced Dashboard Overview, Ring Halo & Gradient Stroke */
+.dash-overview {
+    position: relative;
+    overflow: hidden;
+    background: linear-gradient(155deg, var(--surface) 0%, color-mix(in srgb, var(--surface) 88%, var(--patina-soft) 12%) 100%);
+}
+.dash-overview::before {
+    content: "";
+    position: absolute;
+    top: -80px;
+    right: -60px;
+    width: 260px;
+    height: 260px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(185, 130, 99, 0.14), transparent 70%);
+    pointer-events: none;
+}
+.bmi-ring-halo {
+    position: absolute;
+    inset: -10px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(185, 130, 99, 0.16) 0%, rgba(83, 103, 95, 0.06) 56%, transparent 74%);
+    filter: blur(10px);
+    animation: bp-halo-pulse 6s ease-in-out infinite alternate;
+    pointer-events: none;
+}
+@keyframes bp-halo-pulse {
+    0% { transform: scale(0.95); opacity: 0.72; }
+    100% { transform: scale(1.06); opacity: 1; }
+}
+.bmi-ring-arc.tone-normal { stroke: url(#bmiCopperGrad); }
+.bmi-ring-arc {
+    transition: stroke-dashoffset 0.9s var(--ease-fluid);
+    filter: drop-shadow(0 0 6px rgba(185, 130, 99, 0.28));
+}
+.spectrum-pin {
+    box-shadow: 0 0 0 4px rgba(185, 130, 99, 0.24), 0 2px 10px rgba(0, 0, 0, 0.24);
+    transition: left 0.72s var(--ease-fluid);
+}
+
+/* Expressive Empty State Ring Drift */
+.dash-empty {
+    background: linear-gradient(160deg, var(--surface) 0%, color-mix(in srgb, var(--surface) 84%, var(--patina-soft) 16%) 100%);
+}
+.dash-pulse-ring {
+    animation: bp-empty-ring 4.2s ease-in-out infinite;
+}
+.dash-pulse-ring.r2 { animation-delay: 0.7s; }
+@keyframes bp-empty-ring {
+    0%, 100% { transform: scale(1); opacity: 0.85; }
+    50% { transform: scale(1.09); opacity: 0.3; }
+}
+
+/* Below-the-fold Staggered Scroll Reveal */
+.bp-reveal-wait {
+    opacity: 0;
+    transform: translate3d(0, 18px, 0);
+    transition: opacity 0.62s var(--ease-fluid) var(--reveal-delay, 0ms),
+                transform 0.62s var(--ease-fluid) var(--reveal-delay, 0ms);
+}
+.bp-reveal-wait.bp-reveal-in {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+}
+
+/* Skeleton Shimmer Loader */
+.bp-skeleton {
+    position: relative;
+    overflow: hidden;
+    border-radius: 10px;
+    background: var(--surface-2);
+}
+.bp-skeleton::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(90deg, transparent 0%, rgba(161, 173, 165, 0.16) 50%, transparent 100%);
+    transform: translateX(-100%);
+    animation: bp-shimmer 1.45s ease-in-out infinite;
+}
+.bp-skeleton-row { height: 52px; width: 100%; }
+@keyframes bp-shimmer {
+    100% { transform: translateX(100%); }
+}
+.sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+}
+
+/* Range Slider Active Feedback */
+input[type="range"].bp-slider::-webkit-slider-thumb:active {
+    transform: scale(1.18);
+    box-shadow: 0 0 0 5px var(--accent-ring);
+}
+
+/* Mobile Performance Guards */
+@media (max-width: 768px) {
+    .bp-orb { filter: blur(44px); animation: none !important; opacity: 0.72; }
+    .hero-halo, .hero-float-chip, .bmi-ring-halo { animation: none !important; }
+    .hero-float-chip { position: static; margin-top: 14px; }
+    .pulse-divider { height: 38px; margin: 0 auto 8px; }
+}
+
+/* Master Reduced Motion Accessibility Override */
+@media (prefers-reduced-motion: reduce) {
+    .bp-orb, .hero-halo, .hero-float-chip, .bmi-ring-halo, .dash-pulse-ring, .bp-skeleton::after {
+        animation: none !important;
+    }
+    .pulse-draw-path { stroke-dashoffset: 0 !important; animation: none !important; }
+    .bp-reveal-wait { opacity: 1 !important; transform: none !important; transition: none !important; }
+    .btn-primary::after { display: none !important; }
+    .bp-scroll-progress { transition: none !important; }
+}

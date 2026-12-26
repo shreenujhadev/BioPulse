@@ -73,6 +73,18 @@ function bp_public_meta_tags(string $title, string $assetPrefix = ''): void {
     <?php
 }
 
+function bp_render_ambient(): void {
+    ?>
+    <div class="bp-scroll-progress" id="bp-scroll-progress" aria-hidden="true"></div>
+    <div class="bp-ambient" aria-hidden="true">
+        <span class="bp-orb bp-orb-copper"></span>
+        <span class="bp-orb bp-orb-patina"></span>
+        <span class="bp-orb bp-orb-sage"></span>
+        <span class="bp-ambient-grain"></span>
+    </div>
+    <?php
+}
+
 function bp_render_public_start(string $title, string $actionsHtml = '', string $assetPrefix = ''): void {
     $sessionTheme = $_SESSION['preferred_theme'] ?? null;
     $defaultClass = ($sessionTheme === 'light') ? '' : 'dark-mode';
@@ -109,6 +121,7 @@ function bp_render_public_start(string $title, string $actionsHtml = '', string 
     </script>
 </head>
 <body>
+    <?php bp_render_ambient(); ?>
     <header class="public-header">
         <nav class="public-nav" aria-label="Primary">
             <a href="<?= bp_e($assetPrefix) ?>index.php" class="brand" aria-label="BioPulse home"><?= bp_logo_svg($assetPrefix) ?></a>
@@ -202,6 +215,7 @@ function bp_render_header(string $title, string $active = 'dashboard', array $op
     </script>
 </head>
 <body class="app-body">
+<?php bp_render_ambient(); ?>
 <div class="app-shell">
     <aside class="sidebar" id="bp-sidebar" aria-label="Primary Navigation">
         <div class="sidebar-head">

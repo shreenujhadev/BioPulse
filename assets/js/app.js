@@ -154,23 +154,91 @@ window.BioPulse = (function () {
     }
     updateUnitElements(getUnits());
 
-    // --- Restrained Numeric Count-Up (values settle promptly, respects reduced motion) ---
-    function animateNumber(el, target, decimals = 1, duration = 360) {
+    // --- Expressive Numeric Count-Up (smooth ease-out quart, respects reduced motion) ---
+    function animateNumber(el, target, decimals = 1, duration = 700, formatComma = false) {
         if (!el || Number.isNaN(Number(target))) return;
         const end = Number(target);
+        const fmt = (v) => {
+            const fixed = v.toFixed(decimals);
+            if (!formatComma) return fixed;
+            return Number(fixed).toLocaleString(undefined, { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
+        };
         if (prefersReducedMotion || duration <= 0) {
-            el.textContent = end.toFixed(decimals);
+            el.textContent = fmt(end);
             return;
         }
-        const startVal = end * 0.82;
+        const startVal = end * 0.72;
         const startTime = performance.now();
         function frame(now) {
             const t = Math.min(1, (now - startTime) / duration);
-            const eased = 1 - Math.pow(1 - t, 3);
-            el.textContent = (startVal + (end - startVal) * eased).toFixed(decimals);
+            const eased = 1 - Math.pow(1 - t, 4);
+            el.textContent = fmt(startVal + (end - startVal) * eased);
             if (t < 1) requestAnimationFrame(frame);
         }
         requestAnimationFrame(frame);
+    }
+
+    // Auto-animate integer dashboard metrics ([data-count-num]) on load
+    document.querySelectorAll('[data-count-num]').forEach(el => {
+        const val = Number(el.getAttribute('data-count-num'));
+        if (!Number.isNaN(val) && val > 0) animateNumber(el, val, 0, 720, true);
+    });
+
+    // --- Scroll Progress Hairline & Subtle Desktop Parallax ---
+    const progressBar = document.getElementById('bp-scroll-progress');
+    const parallaxEls = (!prefersReducedMotion && window.innerWidth > 768)
+        ? Array.from(document.querySelectorAll('[data-parallax]'))
+        : [];
+    let scrollTick = false;
+    function onScrollFrame() {
+        scrollTick = false;
+        const scrollTop = window.scrollY || document.documentElement.scrollTop || 0;
+        if (progressBar) {
+            const docH = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+            const pct = Math.min(100, Math.max(0, (scrollTop / docH) * 100));
+            progressBar.style.transform = `scaleX(${(pct / 100).toFixed(4)})`;
+        }
+        if (parallaxEls.length && window.innerWidth > 768) {
+            parallaxEls.forEach(el => {
+                const factor = Number(el.getAttribute('data-parallax')) || 0.05;
+                const shift = Math.max(-22, Math.min(22, scrollTop * factor));
+                el.style.transform = `translate3d(0, ${shift.toFixed(1)}px, 0)`;
+            });
+        }
+    }
+    if (progressBar || parallaxEls.length) {
+        window.addEventListener('scroll', () => {
+            if (!scrollTick) {
+                scrollTick = true;
+                requestAnimationFrame(onScrollFrame);
+            }
+        }, { passive: true });
+        onScrollFrame();
+    }
+
+    // --- Below-the-fold Staggered Scroll Reveal (above-fold always visible) ---
+    if (!prefersReducedMotion && 'IntersectionObserver' in window) {
+        const revealEls = Array.from(document.querySelectorAll('[data-reveal]'));
+        const pending = [];
+        revealEls.forEach((el, idx) => {
+            const rect = el.getBoundingClientRect();
+            if (rect.top > window.innerHeight * 0.92) {
+                el.classList.add('bp-reveal-wait');
+                el.style.setProperty('--reveal-delay', `${(idx % 4) * 65}ms`);
+                pending.push(el);
+            }
+        });
+        if (pending.length) {
+            const io = new IntersectionObserver((entries) => {
+                entries.forEach(entry => {
+                    if (entry.isIntersecting) {
+                        entry.target.classList.add('bp-reveal-in');
+                        io.unobserve(entry.target);
+                    }
+                });
+            }, { threshold: 0.08, rootMargin: '0px 0px -20px 0px' });
+            pending.forEach(el => io.observe(el));
+        }
     }
 
     // --- Toast Notifications ---
@@ -308,6 +376,28 @@ window.BioPulse = (function () {
         }[m]));
     }
 
+    // Tiny reusable Chart.js vertical hover crosshair plugin
+    const crosshairPlugin = {
+        id: 'bpCrosshair',
+        afterDraw(chart) {
+            const active = chart.tooltip && chart.tooltip._active;
+            if (!active || !active.length) return;
+            const ctx = chart.ctx;
+            const x = active[0].element.x;
+            const { top, bottom } = chart.chartArea;
+            const isDark = document.documentElement.classList.contains('dark-mode');
+            ctx.save();
+            ctx.beginPath();
+            ctx.setLineDash([3, 4]);
+            ctx.lineWidth = 1;
+            ctx.strokeStyle = isDark ? 'rgba(185,130,99,0.42)' : 'rgba(83,103,95,0.38)';
+            ctx.moveTo(x, top);
+            ctx.lineTo(x, bottom);
+            ctx.stroke();
+            ctx.restore();
+        },
+    };
+
     function chartOptions(unitSuffix = '') {
         const isDark = document.documentElement.classList.contains('dark-mode');
         const textColor = isDark ? '#a1ada5' : '#53675f';
@@ -315,16 +405,18 @@ window.BioPulse = (function () {
         return {
             responsive: true,
             maintainAspectRatio: false,
-            animation: { duration: prefersReducedMotion ? 0 : 300, easing: 'easeOutCubic' },
+            animation: { duration: prefersReducedMotion ? 0 : 700, easing: 'easeOutQuart' },
             interaction: { mode: 'index', intersect: false },
             plugins: {
                 legend: { display: false },
                 tooltip: {
-                    backgroundColor: isDark ? '#2a3437' : '#1c2326',
+                    backgroundColor: isDark ? 'rgba(35,43,46,0.96)' : 'rgba(28,35,38,0.95)',
+                    borderColor: isDark ? 'rgba(185,130,99,0.35)' : 'rgba(185,130,99,0.3)',
+                    borderWidth: 1,
                     titleColor: '#eae7df',
                     bodyColor: '#eae7df',
-                    padding: 10,
-                    cornerRadius: 8,
+                    padding: 11,
+                    cornerRadius: 10,
                     displayColors: false,
                     callbacks: {
                         label: (ctx) => `${ctx.parsed.y}${unitSuffix ? ' ' + unitSuffix : ''}`,
@@ -358,6 +450,7 @@ window.BioPulse = (function () {
         updateUnitElements,
         animateNumber,
         chartOptions,
+        crosshairPlugin,
         toast,
         postJson,
         postForm,

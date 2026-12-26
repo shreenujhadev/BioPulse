@@ -25,63 +25,85 @@ bp_render_public_start('Health & Wellness Platform', $navActions);
                 <p class="tiny muted mt-2 mb-0">Informational wellness estimates only — not a medical diagnostic tool.</p>
             </div>
 
-            <div class="hero-preview" aria-label="BioPulse feature overview">
-                <div class="panel-header mb-1">
-                    <strong>Inside BioPulse</strong>
-                    <span class="badge badge-normal">Ready to use</span>
-                </div>
-                <div class="preview-row">
-                    <div>
-                        <div class="tiny muted">Health Calculators</div>
-                        <strong>BMI, BMR, TDEE, WHR &amp; Healthy Weight Range</strong>
+            <div class="hero-stage" data-parallax="0.06">
+                <div class="hero-halo" aria-hidden="true"></div>
+                <div class="hero-preview" aria-label="BioPulse feature overview">
+                    <div class="panel-header mb-1">
+                        <strong>Inside BioPulse</strong>
+                        <span class="badge badge-normal">Ready to use</span>
                     </div>
-                    <span class="badge badge-info">5 tools</span>
-                </div>
-                <div class="preview-row">
-                    <div>
-                        <div class="tiny muted">Progress Tracking</div>
-                        <strong>Saved History &amp; Trend Charts</strong>
+                    <div class="preview-row">
+                        <div>
+                            <div class="tiny muted">Health Calculators</div>
+                            <strong>BMI, BMR, TDEE, WHR &amp; Healthy Weight Range</strong>
+                        </div>
+                        <span class="badge badge-info">5 tools</span>
                     </div>
-                    <span class="badge badge-neutral">Metric &amp; Imperial</span>
-                </div>
-                <div class="preview-row">
-                    <div>
-                        <div class="tiny muted">AI Meal Planner</div>
-                        <strong>Structured 7-Day Sample Plans</strong>
+                    <div class="preview-row">
+                        <div>
+                            <div class="tiny muted">Progress Tracking</div>
+                            <strong>Saved History &amp; Trend Charts</strong>
+                        </div>
+                        <span class="badge badge-neutral">Metric &amp; Imperial</span>
                     </div>
-                    <span class="badge badge-normal">AI-Powered</span>
-                </div>
-                <div class="preview-row">
-                    <div>
-                        <div class="tiny muted">PDF Health Reports</div>
-                        <strong>Formatted A4 Summary Exports</strong>
+                    <div class="preview-row">
+                        <div>
+                            <div class="tiny muted">AI Meal Planner</div>
+                            <strong>Structured 7-Day Sample Plans</strong>
+                        </div>
+                        <span class="badge badge-normal">AI-Powered</span>
                     </div>
-                    <span class="badge badge-neutral">Downloadable</span>
+                    <div class="preview-row">
+                        <div>
+                            <div class="tiny muted">PDF Health Reports</div>
+                            <strong>Formatted A4 Summary Exports</strong>
+                        </div>
+                        <span class="badge badge-neutral">Downloadable</span>
+                    </div>
+                </div>
+                <div class="hero-float-chip" aria-hidden="true">
+                    <span class="hero-chip-dot"></span>
+                    <span>Private &amp; Encrypted Sessions</span>
                 </div>
             </div>
         </section>
 
+        <div class="pulse-divider" aria-hidden="true">
+            <svg viewBox="0 0 1200 64" preserveAspectRatio="none" fill="none">
+                <path class="pulse-draw-path" d="M0 36 L440 36 L472 36 L488 18 L508 54 L530 6 L552 50 L568 28 L586 36 L760 36 L1200 36" stroke="url(#bpPulseGrad)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                <defs>
+                    <linearGradient id="bpPulseGrad" x1="0" y1="0" x2="1200" y2="0" gradientUnits="userSpaceOnUse">
+                        <stop offset="0%" stop-color="#53675F" stop-opacity="0.1"/>
+                        <stop offset="40%" stop-color="#53675F" stop-opacity="0.65"/>
+                        <stop offset="50%" stop-color="#B98263" stop-opacity="0.95"/>
+                        <stop offset="60%" stop-color="#53675F" stop-opacity="0.65"/>
+                        <stop offset="100%" stop-color="#53675F" stop-opacity="0.1"/>
+                    </linearGradient>
+                </defs>
+            </svg>
+        </div>
+
         <section class="features-band">
-            <div class="section-head">
+            <div class="section-head" data-reveal>
                 <h2>Designed around clear, practical wellness</h2>
                 <p>Focused tools without clutter, pop-ups, or unverified claims.</p>
             </div>
             <div class="grid-3">
-                <div class="feature-card">
+                <div class="feature-card" data-reveal>
                     <div class="feature-icon" aria-hidden="true">
                         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z"/></svg>
                     </div>
                     <h3>5 Validated Calculators</h3>
                     <p>Compute BMI, Mifflin-St Jeor BMR, TDEE, Waist-to-Hip Ratio, and adult healthy weight reference ranges with age-aware safety guidance.</p>
                 </div>
-                <div class="feature-card">
+                <div class="feature-card" data-reveal>
                     <div class="feature-icon" aria-hidden="true">
                         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 12l3-3 3 3 4-4M8 21l4-4 4 4M3 4h18M4 4h16v12a1 1 0 01-1 1H5a1 1 0 01-1-1V4z"/></svg>
                     </div>
                     <h3>History &amp; Progress Charts</h3>
                     <p>Save dated measurements privately to your account and monitor changes over time with clean, responsive charts.</p>
                 </div>
-                <div class="feature-card">
+                <div class="feature-card" data-reveal>
                     <div class="feature-icon" aria-hidden="true">
                         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6v6l4 2m6-2a10 10 0 11-20 0 10 10 0 0120 0z"/></svg>
                     </div>
@@ -90,7 +112,7 @@ bp_render_public_start('Health & Wellness Platform', $navActions);
                 </div>
             </div>
 
-            <div class="trust-strip">
+            <div class="trust-strip" data-reveal>
                 <div class="trust-item">
                     <strong>Private by design</strong>
                     <span>Every health record is scoped strictly to your account with CSRF protection and prepared SQL queries.</span>

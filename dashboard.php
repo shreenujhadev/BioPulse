@@ -100,7 +100,14 @@ bp_render_header('Dashboard', 'dashboard', ['charts' => true, 'user' => $user, '
         <div class="dash-focal">
             <div class="dash-ring-row">
                 <div class="bmi-ring-wrap">
+                    <span class="bmi-ring-halo" aria-hidden="true"></span>
                     <svg class="bmi-ring-svg" viewBox="0 0 200 200" role="img" aria-label="BMI indicator <?= bp_e(number_format($bmiVal, 1)) ?>">
+                        <defs>
+                            <linearGradient id="bmiCopperGrad" x1="0" y1="0" x2="1" y2="1">
+                                <stop offset="0%" stop-color="#53675F"/>
+                                <stop offset="100%" stop-color="#B98263"/>
+                            </linearGradient>
+                        </defs>
                         <circle class="bmi-ring-track" cx="100" cy="100" r="<?= $ringRadius ?>"></circle>
                         <circle
                             class="bmi-ring-arc tone-<?= bp_e($bmiColor) ?>"
@@ -166,7 +173,7 @@ bp_render_header('Dashboard', 'dashboard', ['charts' => true, 'user' => $user, '
                 </div>
                 <div class="dash-metric-value-wrap">
                     <div class="dash-metric-value">
-                        <?= !empty($latest['bmr_kcal']) ? bp_e(number_format((float)$latest['bmr_kcal'], 0)) . '<small>kcal</small>' : '—' ?>
+                        <?= !empty($latest['bmr_kcal']) ? '<span data-count-num="' . bp_e(round((float)$latest['bmr_kcal'])) . '">' . bp_e(number_format((float)$latest['bmr_kcal'], 0)) . '</span><small>kcal</small>' : '—' ?>
                     </div>
                 </div>
             </div>
@@ -178,7 +185,7 @@ bp_render_header('Dashboard', 'dashboard', ['charts' => true, 'user' => $user, '
                 </div>
                 <div class="dash-metric-value-wrap">
                     <div class="dash-metric-value">
-                        <?= !empty($latest['tdee_kcal']) ? bp_e(number_format((float)$latest['tdee_kcal'], 0)) . '<small>kcal</small>' : '—' ?>
+                        <?= !empty($latest['tdee_kcal']) ? '<span data-count-num="' . bp_e(round((float)$latest['tdee_kcal'])) . '">' . bp_e(number_format((float)$latest['tdee_kcal'], 0)) . '</span><small>kcal</small>' : '—' ?>
                     </div>
                 </div>
             </div>
@@ -211,8 +218,24 @@ bp_render_header('Dashboard', 'dashboard', ['charts' => true, 'user' => $user, '
     </div>
     <?php endif; ?>
 
+    <!-- Organic Pulse Line Separator -->
+    <div class="pulse-divider dash-pulse-divider" aria-hidden="true">
+        <svg viewBox="0 0 1000 34" preserveAspectRatio="none" fill="none">
+            <path class="pulse-draw-path" d="M0 18 L430 18 L452 18 L462 8 L474 28 L486 4 L498 25 L508 14 L520 18 L1000 18" stroke="url(#dashPulseGrad)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+            <defs>
+                <linearGradient id="dashPulseGrad" x1="0" y1="0" x2="1000" y2="0" gradientUnits="userSpaceOnUse">
+                    <stop offset="0%" stop-color="#53675F" stop-opacity="0"/>
+                    <stop offset="35%" stop-color="#53675F" stop-opacity="0.45"/>
+                    <stop offset="49%" stop-color="#B98263" stop-opacity="0.85"/>
+                    <stop offset="65%" stop-color="#53675F" stop-opacity="0.45"/>
+                    <stop offset="100%" stop-color="#53675F" stop-opacity="0"/>
+                </linearGradient>
+            </defs>
+        </svg>
+    </div>
+
     <!-- Expressive Single-Canvas Trajectory Chart -->
-    <section class="dash-section">
+    <section class="dash-section" data-reveal>
         <div class="dash-section-head">
             <div>
                 <h2 class="dash-section-title" id="dash-trend-title">Weight trajectory</h2>
@@ -335,7 +358,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     const bmiNumEl = document.getElementById('bmi-ring-value');
     if (bmiNumEl && window.BioPulse.animateNumber) {
-        window.BioPulse.animateNumber(bmiNumEl, Number(bmiNumEl.getAttribute('data-target')), 1, 360);
+        window.BioPulse.animateNumber(bmiNumEl, Number(bmiNumEl.getAttribute('data-target')), 1, 720);
     }
 
     let mode = 'weight';
@@ -383,10 +406,15 @@ document.addEventListener('DOMContentLoaded', () => {
             ? '#b98263'
             : (isDark ? '#a1ada5' : '#53675f');
         const grad = ctx.createLinearGradient(0, 0, 0, 300);
-        grad.addColorStop(0, isWeight
-            ? (isDark ? 'rgba(185,130,99,0.26)' : 'rgba(185,130,99,0.18)')
-            : (isDark ? 'rgba(161,173,165,0.22)' : 'rgba(83,103,95,0.2)'));
-        grad.addColorStop(1, 'rgba(0,0,0,0)');
+        if (isWeight) {
+            grad.addColorStop(0, isDark ? 'rgba(185,130,99,0.34)' : 'rgba(185,130,99,0.24)');
+            grad.addColorStop(0.55, isDark ? 'rgba(185,130,99,0.09)' : 'rgba(185,130,99,0.06)');
+            grad.addColorStop(1, 'rgba(185,130,99,0)');
+        } else {
+            grad.addColorStop(0, isDark ? 'rgba(161,173,165,0.28)' : 'rgba(83,103,95,0.24)');
+            grad.addColorStop(0.55, isDark ? 'rgba(83,103,95,0.09)' : 'rgba(83,103,95,0.06)');
+            grad.addColorStop(1, 'rgba(83,103,95,0)');
+        }
 
         const values = isWeight
             ? weightsKg.map(k => u === 'imperial' ? +(k * 2.20462262).toFixed(1) : k)
@@ -394,17 +422,18 @@ document.addEventListener('DOMContentLoaded', () => {
         const unitLabel = isWeight ? (u === 'imperial' ? 'lbs' : 'kg') : 'kg/m²';
 
         const opts = window.BioPulse.chartOptions(unitLabel);
-        opts.animation = { duration: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 300, easing: 'easeOutCubic' };
+        opts.animation = { duration: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 750, easing: 'easeOutQuart' };
         opts.elements = {
             point: {
-                radius: values.length <= 12 ? 3.5 : 2,
-                hoverRadius: 6,
+                radius: values.length <= 12 ? 4 : 2.5,
+                hoverRadius: 7,
                 hoverBorderWidth: 3,
                 hoverBorderColor: isDark ? '#232b2e' : '#f6f4ef',
             },
         };
 
         if (chart) chart.destroy();
+        const plugins = window.BioPulse.crosshairPlugin ? [window.BioPulse.crosshairPlugin] : [];
         chart = new Chart(ctx, {
             type: 'line',
             data: {
@@ -415,11 +444,12 @@ document.addEventListener('DOMContentLoaded', () => {
                     borderWidth: 2.5,
                     backgroundColor: grad,
                     fill: true,
-                    tension: 0.38,
+                    tension: 0.4,
                     pointBackgroundColor: strokeColor,
                 }],
             },
             options: opts,
+            plugins,
         });
     }
 

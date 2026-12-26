@@ -84,7 +84,9 @@ bp_render_header('AI Meal Planner', 'meal', ['units' => $user['preferred_units']
         <h2 class="panel-title">Saved Meal Plans</h2>
     </div>
     <div id="saved-plans-list" class="stack" style="gap:10px;">
-        <p class="muted small mb-0">Loading saved plans...</p>
+        <div class="bp-skeleton bp-skeleton-row" aria-hidden="true"></div>
+        <div class="bp-skeleton bp-skeleton-row" aria-hidden="true"></div>
+        <span class="sr-only">Loading saved plans...</span>
     </div>
 </div>
 
