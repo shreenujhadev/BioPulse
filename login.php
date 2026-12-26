@@ -191,7 +191,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 $csrf = bp_csrf_token();
-bp_render_public_start($mode === 'register' ? 'Create Account' : 'Sign In');
+bp_render_public_start($mode === 'register' ? 'Create Account' : 'Sign In', '', '', ['gsap' => true]);
 ?>
     <main class="auth-wrap auth-split-wrap">
         <div class="auth-split">

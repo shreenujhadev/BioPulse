@@ -55,7 +55,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
     }
 }
-bp_render_public_start('Reset Password');
+bp_render_public_start('Reset Password', '', '', ['gsap' => true]);
 ?>
     <main class="auth-wrap">
         <div class="auth-card">

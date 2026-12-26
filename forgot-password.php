@@ -51,7 +51,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
     }
 }
-bp_render_public_start('Forgot Password');
+bp_render_public_start('Forgot Password', '', '', ['gsap' => true]);
 ?>
     <main class="auth-wrap">
         <div class="auth-card">

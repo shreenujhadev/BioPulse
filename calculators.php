@@ -15,7 +15,7 @@ $safety = bp_safety_profile(
     !empty($user['medical_notes_flag'])
 );
 
-bp_render_header('Health Calculators', 'calculators', ['user' => $user, 'units' => $units]);
+bp_render_header('Health Calculators', 'calculators', ['user' => $user, 'units' => $units, 'gsap' => true]);
 ?>
 <div class="page-header">
     <div>
@@ -366,6 +366,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     sBox.classList.add('hidden');
                 }
                 window.BioPulse.toast('Assessment calculated and saved to your history.', 'success');
+                window.dispatchEvent(new CustomEvent('biopulse:calc-done', { detail: { bmi: m.bmi_score } }));
                 if (window.innerWidth <= 1024) {
                     document.getElementById('calc-results').scrollIntoView({ behavior: 'smooth', block: 'start' });
                 }

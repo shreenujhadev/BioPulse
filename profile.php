@@ -200,6 +200,7 @@ bp_render_header('Settings', 'profile', [
     'user' => $user,
     'units' => $curUnits,
     'theme' => $curTheme,
+    'gsap' => true,
 ]);
 ?>
 <div class="page-header">

@@ -3,7 +3,7 @@ require_once __DIR__ . '/includes/bootstrap.php';
 require_once __DIR__ . '/includes/layout.php';
 $loggedIn = !empty($_SESSION['user_id']);
 $navAct = '<a href="' . ($loggedIn ? 'dashboard.php' : 'login.php') . '" class="btn btn-secondary btn-sm">' . ($loggedIn ? 'Dashboard' : 'Sign In') . '</a>';
-bp_render_public_start('Terms of Service', $navAct);
+bp_render_public_start('Terms of Service', $navAct, '', ['gsap' => true]);
 ?>
     <main class="legal-doc">
         <div class="panel">

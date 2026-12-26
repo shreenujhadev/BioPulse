@@ -13,7 +13,7 @@ $safety = bp_safety_profile(
     !empty($user['medical_notes_flag'])
 );
 
-bp_render_header('AI Meal Planner', 'meal', ['units' => $user['preferred_units'] ?? 'metric']);
+bp_render_header('AI Meal Planner', 'meal', ['units' => $user['preferred_units'] ?? 'metric', 'gsap' => true]);
 ?>
 <div class="page-header">
     <div>
@@ -143,6 +143,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 ${tips ? `<div class="ai-box mt-2"><div class="ai-box-label">General Tips</div><ul style="margin:6px 0 0 18px; padding:0;">${tips}</ul></div>` : ''}
             </div>
         `;
+        window.dispatchEvent(new CustomEvent('biopulse:meal-rendered'));
     }
 
     function renderSavedList() {

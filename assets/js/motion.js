@@ -16,7 +16,18 @@
 
         const dash = document.querySelector('.fluid-dash');
         const story = document.querySelector('.story-main');
-        if (!dash && !story) return;
+        const isCalc = !!document.getElementById('bp-calc-form');
+        const isProgress = !!document.getElementById('progWeightChart') || !!document.getElementById('records-tbody');
+        const isMeal = !!document.getElementById('meal-form');
+        const isReports = !!document.querySelector('.report-paper-stage');
+        const isSettings = !!document.getElementById('settings');
+        const isAuth = !!document.querySelector('.auth-wrap');
+        const isOnboarding = !!document.querySelector('.onboarding-wrap');
+        const isLegal = !!document.querySelector('.legal-doc');
+
+        if (!dash && !story && !isCalc && !isProgress && !isMeal && !isReports && !isSettings && !isAuth && !isOnboarding && !isLegal) {
+            return;
+        }
 
         // Avoid double-animating with app.js CSS entrance
         document.documentElement.classList.add('bp-gsap-ready');
@@ -25,8 +36,26 @@
 
         if (story) {
             initLandingStory(gsap, ScrollTrigger, mm, story);
+            refreshWhenReady(ScrollTrigger);
+            return;
+        }
+        if (isAuth) {
+            initAuthPages(gsap, ScrollTrigger, mm);
+            refreshWhenReady(ScrollTrigger);
+            return;
+        }
+        if (isLegal) {
+            initLegal(gsap, ScrollTrigger, mm);
+            refreshWhenReady(ScrollTrigger);
+            return;
         }
         if (!dash) {
+            if (isCalc) initCalculators(gsap, ScrollTrigger, mm);
+            else if (isProgress) initProgress(gsap, ScrollTrigger, mm);
+            else if (isMeal) initMealPlanner(gsap, ScrollTrigger, mm);
+            else if (isReports) initReports(gsap, ScrollTrigger, mm);
+            else if (isSettings) initSettings(gsap, ScrollTrigger, mm);
+            else if (isOnboarding) initOnboarding(gsap, ScrollTrigger, mm);
             refreshWhenReady(ScrollTrigger);
             return;
         }
@@ -585,6 +614,315 @@
                         once: true,
                     },
                 });
+            });
+        });
+    }
+
+    // Shared crisp page-header wipe for internal app pages
+    function animatePageHeader(gsap) {
+        const h1 = document.querySelector('.page-header h1');
+        const p = document.querySelector('.page-header p');
+        const acts = document.querySelector('.page-header-actions');
+        const tl = gsap.timeline({ defaults: { ease: 'power3.out' } });
+        if (h1) tl.from(h1, { opacity: 0, y: 16, clipPath: 'inset(0% 0% 100% 0%)', duration: 0.62, clearProps: 'clipPath,transform' }, 0.02);
+        if (p) tl.from(p, { opacity: 0, y: 10, duration: 0.48, clearProps: 'transform' }, 0.14);
+        if (acts) tl.from(acts.children, { opacity: 0, y: 10, scale: 0.96, duration: 0.44, stagger: 0.06, clearProps: 'transform' }, 0.16);
+        return tl;
+    }
+
+    // ========================================================================
+    // HEALTH CALCULATORS — Interactive Split Entrance & Live Result Pop
+    // ========================================================================
+    function initCalculators(gsap, ScrollTrigger, mm) {
+        const tl = animatePageHeader(gsap);
+        const form = document.getElementById('bp-calc-form');
+        const results = document.getElementById('calc-results');
+        const guides = document.querySelectorAll('details.metric-info');
+
+        if (form) tl.from(form, { opacity: 0, x: -24, y: 12, duration: 0.66, clearProps: 'transform' }, 0.12);
+        if (results) tl.from(results, { opacity: 0, x: 24, y: 12, rotateY: -3, transformPerspective: 1000, duration: 0.72, clearProps: 'transform' }, 0.18);
+        if (guides.length) {
+            tl.from(guides, { opacity: 0, y: 16, duration: 0.48, stagger: 0.08, clearProps: 'transform' }, 0.34);
+        }
+
+        // Dynamic live result reveal whenever a real calculation completes
+        window.addEventListener('biopulse:calc-done', (e) => {
+            const bmi = e && e.detail ? Number(e.detail.bmi) : null;
+            const cat = document.getElementById('res-cat');
+            const bmiEl = document.getElementById('res-bmi');
+            const cards = document.querySelectorAll('#calc-results .meal-item');
+            if (bmiEl && bmi !== null && window.BioPulse && window.BioPulse.animateNumber) {
+                window.BioPulse.animateNumber(bmiEl, bmi, 1, 680);
+            }
+            if (results) {
+                gsap.fromTo(results, { scale: 0.985 }, { scale: 1, duration: 0.45, ease: 'back.out(1.6)', clearProps: 'transform' });
+            }
+            if (cat) {
+                gsap.fromTo(cat, { scale: 0.65, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.42, ease: 'back.out(2.2)', clearProps: 'transform' });
+            }
+            if (cards.length) {
+                gsap.fromTo(cards, { y: 12, opacity: 0.4 }, { y: 0, opacity: 1, duration: 0.42, stagger: 0.06, ease: 'power3.out', clearProps: 'transform' });
+            }
+        });
+    }
+
+    // ========================================================================
+    // PROGRESS TRACKER — Bento Cascade, Dual-Speed Charts & Journey Rows
+    // ========================================================================
+    function initProgress(gsap, ScrollTrigger, mm) {
+        const tl = animatePageHeader(gsap);
+        const tiles = document.querySelectorAll('.bento-grid .bento-tile');
+        const chartPanels = document.querySelectorAll('.grid-2 .panel');
+        const rows = document.querySelectorAll('#records-tbody tr');
+
+        if (tiles.length) {
+            tl.from(tiles, {
+                opacity: 0,
+                y: 24,
+                scale: 0.97,
+                rotateX: 4,
+                transformPerspective: 950,
+                duration: 0.64,
+                stagger: 0.09,
+                clearProps: 'transform',
+            }, 0.14);
+        }
+
+        if (chartPanels.length) {
+            mm.add('(min-width: 769px)', () => {
+                gsap.from(chartPanels, {
+                    opacity: 0,
+                    y: (i) => 36 + i * 18,
+                    filter: 'blur(4px)',
+                    duration: 0.78,
+                    stagger: 0.12,
+                    ease: 'power3.out',
+                    clearProps: 'filter,transform',
+                    scrollTrigger: {
+                        trigger: chartPanels[0],
+                        start: 'top 86%',
+                        once: true,
+                        onEnter: () => window.dispatchEvent(new CustomEvent('biopulse:progress-charts-reveal')),
+                    },
+                });
+            });
+            mm.add('(max-width: 768px)', () => {
+                gsap.from(chartPanels, {
+                    opacity: 0,
+                    y: 20,
+                    duration: 0.52,
+                    stagger: 0.08,
+                    ease: 'power2.out',
+                    clearProps: 'transform',
+                    scrollTrigger: { trigger: chartPanels[0], start: 'top 90%', once: true },
+                });
+            });
+        }
+
+        if (rows.length) {
+            const capped = Array.from(rows).slice(0, 14);
+            gsap.from(capped, {
+                opacity: 0,
+                x: -16,
+                duration: 0.44,
+                stagger: 0.04,
+                ease: 'power2.out',
+                clearProps: 'transform',
+                scrollTrigger: {
+                    trigger: '#records-tbody',
+                    start: 'top 86%',
+                    once: true,
+                },
+            });
+        }
+    }
+
+    // ========================================================================
+    // AI MEAL PLANNER — Editorial Day Wipes & Sequential Meal Reveals
+    // ========================================================================
+    function initMealPlanner(gsap, ScrollTrigger) {
+        const tl = animatePageHeader(gsap);
+        const formPanel = document.getElementById('meal-form')?.closest('.panel');
+        if (formPanel) {
+            tl.from(formPanel, { opacity: 0, y: 20, scale: 0.985, duration: 0.62, clearProps: 'transform' }, 0.12);
+        }
+
+        function animatePlanDays() {
+            const days = document.querySelectorAll('#active-plan-wrap .day-card');
+            if (!days.length) return;
+            days.forEach((day, idx) => {
+                const items = day.querySelectorAll('.meal-item');
+                gsap.from(day, {
+                    opacity: 0,
+                    y: 30,
+                    clipPath: 'inset(10% 0% 0% 0% round 14px)',
+                    duration: 0.62,
+                    delay: idx === 0 ? 0.04 : 0,
+                    ease: 'power3.out',
+                    clearProps: 'clipPath,transform',
+                    scrollTrigger: {
+                        trigger: day,
+                        start: 'top 88%',
+                        once: true,
+                    },
+                });
+                if (items.length) {
+                    gsap.from(items, {
+                        opacity: 0,
+                        y: 12,
+                        duration: 0.4,
+                        stagger: 0.055,
+                        delay: 0.08,
+                        ease: 'power2.out',
+                        clearProps: 'transform',
+                        scrollTrigger: {
+                            trigger: day,
+                            start: 'top 88%',
+                            once: true,
+                        },
+                    });
+                }
+            });
+            ScrollTrigger.refresh();
+        }
+        window.addEventListener('biopulse:meal-rendered', animatePlanDays);
+        animatePlanDays();
+    }
+
+    // ========================================================================
+    // PDF REPORTS — 3D Floating A4 Sheet Reveal & Depth Parallax
+    // ========================================================================
+    function initReports(gsap, ScrollTrigger, mm) {
+        const tl = animatePageHeader(gsap);
+        const paper = document.querySelector('.report-paper');
+        const exportPanel = document.querySelector('.reports-export-panel, .bento-span-5 .panel');
+
+        if (paper) {
+            tl.from(paper, {
+                opacity: 0,
+                y: 44,
+                scale: 0.93,
+                rotateY: -14,
+                rotateX: 7,
+                transformPerspective: 1200,
+                duration: 0.92,
+                ease: 'power3.out',
+                clearProps: 'transform',
+            }, 0.14);
+        }
+        if (exportPanel) {
+            tl.from(exportPanel, {
+                opacity: 0,
+                x: 24,
+                duration: 0.64,
+                clearProps: 'transform',
+            }, 0.24);
+        }
+
+        mm.add('(min-width: 769px)', () => {
+            if (paper) {
+                gsap.to(paper, {
+                    y: -22,
+                    rotateY: 3,
+                    ease: 'none',
+                    scrollTrigger: {
+                        trigger: '.report-paper-stage',
+                        start: 'top 120px',
+                        end: 'bottom top',
+                        scrub: 0.6,
+                    },
+                });
+            }
+        });
+    }
+
+    // ========================================================================
+    // AUTH PAGES — Branded Split Showcase & Snappy Form Entrance
+    // ========================================================================
+    function initAuthPages(gsap) {
+        const brandPanel = document.querySelector('.auth-brand-panel');
+        const card = document.querySelector('.auth-card');
+        const trustRows = document.querySelectorAll('.auth-trust-row');
+        const tl = gsap.timeline({ defaults: { ease: 'power3.out' } });
+
+        if (brandPanel) {
+            tl.from(brandPanel, { opacity: 0, x: -24, duration: 0.68, clearProps: 'transform' }, 0.04);
+        }
+        if (card) {
+            tl.from(card, { opacity: 0, y: 20, scale: 0.975, duration: 0.62, clearProps: 'transform' }, 0.1);
+        }
+        if (trustRows.length) {
+            tl.from(trustRows, { opacity: 0, x: -12, duration: 0.42, stagger: 0.07, clearProps: 'transform' }, 0.26);
+        }
+
+        // Smooth transition when toggling Sign In <-> Create Account tabs
+        document.querySelectorAll('[data-tab]').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const targetId = btn.getAttribute('data-tab') === 'register' ? 'form-register' : 'form-login';
+                const target = document.getElementById(targetId);
+                if (target) {
+                    gsap.fromTo(target, { opacity: 0, y: 10 }, { opacity: 1, y: 0, duration: 0.34, ease: 'power2.out', clearProps: 'transform' });
+                }
+            });
+        });
+    }
+
+    // ========================================================================
+    // SETTINGS — Usability-First Refined Entrance & Section Reveals
+    // ========================================================================
+    function initSettings(gsap, ScrollTrigger) {
+        const tl = animatePageHeader(gsap);
+        const nav = document.querySelector('.settings-nav');
+        const panels = document.querySelectorAll('.settings-content .panel');
+        if (nav) tl.from(nav, { opacity: 0, x: -16, duration: 0.5, clearProps: 'transform' }, 0.1);
+        panels.forEach((p, idx) => {
+            if (idx < 2) {
+                tl.from(p, { opacity: 0, y: 18, duration: 0.48, clearProps: 'transform' }, 0.14 + idx * 0.08);
+            } else {
+                gsap.from(p, {
+                    opacity: 0,
+                    y: 20,
+                    duration: 0.48,
+                    ease: 'power2.out',
+                    clearProps: 'transform',
+                    scrollTrigger: { trigger: p, start: 'top 90%', once: true },
+                });
+            }
+        });
+    }
+
+    // ========================================================================
+    // ONBOARDING — Warm First-Time Welcome Entrance
+    // ========================================================================
+    function initOnboarding(gsap) {
+        const wrap = document.querySelector('.onboarding-wrap');
+        if (!wrap) return;
+        gsap.from(wrap.children, {
+            opacity: 0,
+            y: 22,
+            duration: 0.58,
+            stagger: 0.09,
+            ease: 'power3.out',
+            clearProps: 'transform',
+        });
+    }
+
+    // ========================================================================
+    // LEGAL PAGES — Calm Editorial Entrance
+    // ========================================================================
+    function initLegal(gsap, ScrollTrigger) {
+        const panel = document.querySelector('.legal-doc .panel');
+        if (panel) {
+            gsap.from(panel, { opacity: 0, y: 20, duration: 0.62, ease: 'power3.out', clearProps: 'transform' });
+        }
+        document.querySelectorAll('.legal-doc h2').forEach(h => {
+            gsap.from(h, {
+                opacity: 0,
+                x: -10,
+                duration: 0.4,
+                ease: 'power2.out',
+                clearProps: 'transform',
+                scrollTrigger: { trigger: h, start: 'top 92%', once: true },
             });
         });
     }

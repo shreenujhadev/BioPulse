@@ -18,7 +18,7 @@ $bmis = array_map(static fn($r) => round((float)$r['bmi_score'], 1), $chron);
 $oldest = count($records) > 1 ? end($records) : null;
 $newest = $records[0] ?? null;
 
-bp_render_header('Progress Tracker', 'progress', ['charts' => true, 'units' => $units]);
+bp_render_header('Progress Tracker', 'progress', ['charts' => true, 'gsap' => true, 'units' => $units]);
 ?>
 <div class="page-header">
     <div>
@@ -212,6 +212,12 @@ document.addEventListener('DOMContentLoaded', () => {
     draw();
     window.addEventListener('biopulse:units', draw);
     window.addEventListener('biopulse:theme', draw);
+    window.addEventListener('biopulse:progress-charts-reveal', () => {
+        if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+            if (wc) { wc.reset(); wc.update(); }
+            if (bc) { bc.reset(); bc.update(); }
+        }
+    });
 
     document.querySelectorAll('.del-rec-btn').forEach(btn => {
         btn.addEventListener('click', async () => {

@@ -12,7 +12,7 @@ $history = bp_all_assessments($conn, $userId, 50);
 $latest = $history[0] ?? null;
 $latestAge = ($latest && $latest['age'] !== null) ? (int)$latest['age'] : ($user['age'] !== null ? (int)$user['age'] : null);
 
-bp_render_header('PDF Reports', 'reports', ['units' => $units]);
+bp_render_header('PDF Reports', 'reports', ['units' => $units, 'gsap' => true]);
 ?>
 <div class="page-header">
     <div>

@@ -58,7 +58,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 
 $displayName = $user['full_name'] ?: $user['username'];
-bp_render_header('Welcome to BioPulse', 'dashboard', ['units' => $user['preferred_units'] ?? 'metric']);
+bp_render_header('Welcome to BioPulse', 'dashboard', ['units' => $user['preferred_units'] ?? 'metric', 'gsap' => true]);
 ?>
 <div class="onboarding-wrap">
     <div class="panel mb-3">
