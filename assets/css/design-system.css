@@ -1,0 +1,383 @@
+/* ============================================================================
+   BioPulse Design System — Architectural Tokens, Typography & Grid Primitives
+   Nocturne & Patina · 8pt Spacing · 12/8/4 Grid · Instrument Serif × Inter
+   ============================================================================ */
+
+:root {
+    /* 1. Official Brand Palette (Nocturne & Patina) */
+    --bp-ink: #1c2326;
+    --bp-sage: #a1ada5;
+    --bp-copper: #b98263;
+    --bp-stone: #eae7df;
+    --bp-patina: #53675f;
+
+    /* 2. Typography Pairing (Max 2 complementary families) */
+    --font-display: 'Instrument Serif', Georgia, 'Times New Roman', serif;
+    --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', sans-serif;
+
+    /* Fluid Editorial Type Scale */
+    --text-display: clamp(2.85rem, 6.6vw, 5.5rem);
+    --text-title: clamp(2rem, 3.6vw, 3rem);
+    --text-heading: clamp(1.45rem, 2.2vw, 1.95rem);
+    --text-sub: clamp(1rem, 1.3vw, 1.15rem);
+    --text-body: 0.94rem;
+    --text-label: 0.72rem;
+    --text-micro: 0.67rem;
+
+    /* 3. Strict 8-Point Spacing System */
+    --sp-1: 4px;
+    --sp-2: 8px;
+    --sp-3: 16px;
+    --sp-4: 24px;
+    --sp-5: 32px;
+    --sp-6: 48px;
+    --sp-7: 64px;
+    --sp-8: 96px;
+
+    /* 4. Proportions & Reading Measure */
+    --phi: 1.618;
+    --measure: 68ch;
+    --radius-card: 22px;
+    --radius-panel: 18px;
+    --radius-control: 10px;
+    --radius-pill: 999px;
+
+    /* 5. Consistent Motion Tokens */
+    --dur-fast: 180ms;
+    --dur-std: 320ms;
+    --dur-cine: 680ms;
+    --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+    --ease-expo: cubic-bezier(0.16, 1, 0.3, 1);
+
+    /* 6. Responsive Grid Gutters */
+    --grid-gutter: var(--sp-4);
+}
+
+/* --- Editorial Typography Helpers --- */
+.ds-display {
+    font-family: var(--font-display);
+    font-weight: 400;
+    letter-spacing: -0.02em;
+    line-height: 1.04;
+}
+.ds-display em,
+.ds-serif-italic {
+    font-family: var(--font-display);
+    font-style: italic;
+    font-weight: 400;
+}
+.ds-eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--sp-2);
+    font-family: var(--font-sans);
+    font-size: var(--text-label);
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--accent-ink);
+}
+.ds-eyebrow::before {
+    content: "";
+    width: 18px;
+    height: 1px;
+    background: var(--bp-copper);
+    opacity: 0.85;
+}
+.ds-prose {
+    max-width: var(--measure);
+    line-height: 1.68;
+}
+.ds-metric-num {
+    font-family: var(--font-sans);
+    font-variant-numeric: tabular-nums lining-nums;
+    letter-spacing: -0.035em;
+}
+
+/* Apply Editorial Serif Character to Major Display Moments (restraint: UI stays crisp Inter!) */
+.story-display-title,
+.story-big-words,
+.story-scene-copy h2,
+.story-closing-inner h2,
+.auth-showcase-title,
+.fluid-dash .dash-welcome h1,
+.page-header h1,
+.dash-empty h2 {
+    font-family: var(--font-display);
+    font-weight: 400;
+    letter-spacing: -0.018em;
+}
+.story-display-title {
+    font-size: clamp(3.3rem, 8.2vw, 6.4rem);
+    line-height: 0.96;
+}
+.story-big-words {
+    font-size: clamp(2.35rem, 5.2vw, 4.1rem);
+    line-height: 1.12;
+}
+.story-scene-copy h2 {
+    font-size: clamp(2.25rem, 4vw, 3.35rem);
+    line-height: 1.05;
+}
+.story-closing-inner h2 {
+    font-size: clamp(2.6rem, 5.8vw, 4.4rem);
+    line-height: 1.02;
+}
+.fluid-dash .dash-welcome h1 {
+    font-size: clamp(2.15rem, 3.4vw, 2.85rem);
+    line-height: 1.06;
+}
+.page-header h1 {
+    font-size: clamp(1.95rem, 3vw, 2.5rem);
+    line-height: 1.08;
+    margin-bottom: var(--sp-1);
+}
+.auth-showcase-title {
+    font-size: clamp(1.9rem, 2.8vw, 2.35rem);
+    line-height: 1.12;
+}
+.dash-empty h2 {
+    font-size: clamp(1.9rem, 3vw, 2.35rem);
+    line-height: 1.1;
+}
+.lb-featured h3,
+.bento-spot-title {
+    font-family: var(--font-display);
+    font-weight: 400;
+    font-size: 1.48rem;
+    letter-spacing: -0.01em;
+    line-height: 1.14;
+}
+
+/* Signature #1: The Tapering Copper-Patina Crown Rule */
+.ds-crown {
+    background-image: linear-gradient(90deg, transparent 0%, var(--bp-patina) 24%, var(--bp-copper) 50%, var(--bp-patina) 76%, transparent 100%);
+    background-repeat: no-repeat;
+    background-size: calc(100% - var(--sp-6)) 2px;
+    background-position: center top;
+}
+
+/* Signature #2: Editorial Pulse Divider Rule */
+.ds-rule {
+    display: flex;
+    align-items: center;
+    gap: var(--sp-3);
+    margin: var(--sp-5) 0 var(--sp-4);
+    color: var(--text-subtle);
+    font-size: var(--text-micro);
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+}
+.ds-rule::before,
+.ds-rule::after {
+    content: "";
+    flex: 1;
+    height: 1px;
+    background: var(--hairline-strong);
+}
+
+/* --- 12 / 8 / 4 Responsive Architectural Grid --- */
+.ds-grid {
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    gap: var(--grid-gutter);
+    align-items: stretch;
+}
+.ds-span-12 { grid-column: span 12; min-width: 0; }
+.ds-span-8  { grid-column: span 8; min-width: 0; }
+.ds-span-7  { grid-column: span 7; min-width: 0; }
+.ds-span-6  { grid-column: span 6; min-width: 0; }
+.ds-span-5  { grid-column: span 5; min-width: 0; }
+.ds-span-4  { grid-column: span 4; min-width: 0; }
+.ds-span-3  { grid-column: span 3; min-width: 0; }
+
+/* Golden-Ratio Asymmetric Split (1.618 : 1) */
+.ds-golden {
+    display: grid;
+    grid-template-columns: minmax(0, 1.618fr) minmax(0, 1fr);
+    gap: var(--sp-4);
+    align-items: stretch;
+}
+
+@media (max-width: 1024px) {
+    :root { --grid-gutter: var(--sp-3); }
+    .ds-grid { grid-template-columns: repeat(8, minmax(0, 1fr)); }
+    .ds-span-8, .ds-span-7, .ds-span-6, .ds-span-5, .ds-span-4 { grid-column: span 8; }
+    .ds-span-3 { grid-column: span 4; }
+    .ds-golden { grid-template-columns: 1fr; }
+}
+@media (max-width: 640px) {
+    :root { --grid-gutter: var(--sp-2); }
+    .ds-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .ds-span-12, .ds-span-8, .ds-span-7, .ds-span-6, .ds-span-5, .ds-span-4, .ds-span-3 {
+        grid-column: span 4;
+    }
+}
+
+/* ============================================================================
+   UNIQUE PAGE COMPOSITION: Progress Tracker (Editorial Chronology)
+   ============================================================================ */
+.prog-hero-chart {
+    padding: var(--sp-4) var(--sp-4) var(--sp-3);
+    border-radius: var(--radius-card);
+    background: linear-gradient(165deg, var(--surface) 0%, color-mix(in srgb, var(--surface) 88%, var(--patina-soft) 12%) 100%);
+    border: 1px solid var(--hairline);
+    box-shadow: inset 0 1px 0 var(--rim-light), var(--shadow-sm);
+}
+.prog-hero-chart .chart-box { height: 310px; }
+
+.prog-chronology {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: var(--sp-3);
+    padding-left: var(--sp-5);
+}
+.prog-chronology::before {
+    content: "";
+    position: absolute;
+    left: 11px;
+    top: 12px;
+    bottom: 12px;
+    width: 1px;
+    background: linear-gradient(180deg, var(--bp-copper), var(--bp-patina), transparent);
+    opacity: 0.65;
+}
+.prog-entry {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 120px) minmax(0, 1fr) auto;
+    gap: var(--sp-3);
+    align-items: center;
+    padding: var(--sp-3) var(--sp-4);
+    border-radius: var(--radius-panel);
+    background: var(--surface);
+    border: 1px solid var(--hairline);
+    transition: border-color var(--dur-fast) ease, transform var(--dur-fast) var(--ease-out);
+}
+.prog-entry:hover {
+    border-color: color-mix(in srgb, var(--bp-copper) 38%, var(--hairline));
+    transform: translateX(3px);
+}
+.prog-entry-dot {
+    position: absolute;
+    left: -26px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--bp-copper);
+    border: 2px solid var(--bg);
+    box-shadow: 0 0 0 3px var(--accent-soft);
+}
+.prog-entry-date {
+    font-family: var(--font-display);
+    font-size: 1.28rem;
+    line-height: 1.1;
+    color: var(--ink);
+}
+.prog-entry-date small {
+    display: block;
+    font-family: var(--font-sans);
+    font-size: var(--text-micro);
+    color: var(--text-muted);
+    margin-top: 2px;
+}
+.prog-entry-metrics {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--sp-2) var(--sp-4);
+    font-variant-numeric: tabular-nums;
+}
+.prog-entry-metrics strong { font-size: 1.08rem; color: var(--ink); }
+.prog-entry-right { display: flex; align-items: center; gap: var(--sp-2); }
+
+/* ============================================================================
+   UNIQUE PAGE COMPOSITION: Meal Planner (Editorial Magazine Spread)
+   ============================================================================ */
+.meal-spread {
+    padding: var(--sp-4);
+    border-radius: var(--radius-card);
+    background: linear-gradient(160deg, var(--surface) 0%, color-mix(in srgb, var(--surface) 88%, var(--patina-soft) 12%) 100%);
+    border: 1px solid var(--hairline);
+    box-shadow: inset 0 1px 0 var(--rim-light), var(--shadow-xs);
+}
+.meal-spread-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--sp-3);
+    padding-bottom: var(--sp-3);
+    margin-bottom: var(--sp-3);
+    border-bottom: 1px solid var(--hairline);
+}
+.meal-spread-day {
+    font-family: var(--font-display);
+    font-size: clamp(1.65rem, 2.5vw, 2.1rem);
+    font-weight: 400;
+    letter-spacing: -0.015em;
+    color: var(--ink);
+    line-height: 1;
+}
+.meal-magazine-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.38fr) minmax(0, 1fr);
+    gap: var(--sp-3);
+}
+.meal-mag-feature {
+    display: flex;
+    flex-direction: column;
+    gap: var(--sp-2);
+    padding: var(--sp-4);
+    border-radius: 16px;
+    background: linear-gradient(150deg, var(--surface-2) 0%, color-mix(in srgb, var(--surface-2) 76%, var(--accent-soft) 24%) 100%);
+    border: 1px solid var(--hairline);
+}
+.meal-mag-feature .meal-name {
+    font-family: var(--font-display);
+    font-size: 1.55rem;
+    font-weight: 400;
+    line-height: 1.18;
+    letter-spacing: -0.01em;
+}
+.meal-mag-stack {
+    display: flex;
+    flex-direction: column;
+    gap: var(--sp-2);
+}
+.meal-mag-row {
+    padding: var(--sp-2) var(--sp-3);
+    border-radius: 12px;
+    background: var(--surface-2);
+    border: 1px solid transparent;
+    transition: border-color var(--dur-fast) ease;
+}
+.meal-mag-row:hover { border-color: var(--hairline-strong); }
+.meal-mag-row .meal-name { font-size: 0.94rem; }
+
+@media (max-width: 820px) {
+    .meal-magazine-grid { grid-template-columns: 1fr; }
+    .prog-entry { grid-template-columns: 1fr auto; gap: var(--sp-2); }
+    .prog-entry-right { grid-column: 1 / -1; justify-content: flex-start; }
+    .prog-hero-chart .chart-box { height: 240px; }
+}
+@media (max-width: 480px) {
+    .prog-chronology { padding-left: var(--sp-4); }
+    .prog-entry-dot { left: -21px; }
+    .meal-spread { padding: var(--sp-3); }
+    .meal-mag-feature { padding: var(--sp-3); }
+}
+
+/* ============================================================================
+   Editorial Polish for Calculator Results Display
+   ============================================================================ */
+#res-bmi {
+    font-family: var(--font-display);
+    font-size: 3.1rem !important;
+    font-weight: 400;
+    line-height: 1;
+    color: var(--ink);
+}

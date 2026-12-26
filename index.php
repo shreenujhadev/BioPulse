@@ -16,7 +16,7 @@ bp_render_public_start('Health & Wellness Platform', $navActions, '', ['gsap' =>
                 <span class="hero-kicker story-fade-el">Personal Health &amp; Wellness</span>
                 <h1 class="story-display-title">
                     <span class="story-line"><span class="story-line-inner">Your health.</span></span>
-                    <span class="story-line"><span class="story-line-inner hero-accent-word">Clearly measured.</span></span>
+                    <span class="story-line"><span class="story-line-inner hero-accent-word ds-serif-italic">Clearly measured.</span></span>
                 </h1>
                 <p class="story-lead story-fade-el">Validated body calculators, private progress curves, 7-day sample meal plans, and print-ready PDF summaries — crafted inside one calm workspace.</p>
                 <div class="story-cta-row story-fade-el">
@@ -248,7 +248,7 @@ bp_render_public_start('Health & Wellness Platform', $navActions, '', ['gsap' =>
             <img class="story-closing-wm" src="<?= bp_e(bp_asset_url('assets/img/biopulse-mark.png')) ?>" alt="" aria-hidden="true">
             <div class="story-closing-inner">
                 <span class="story-eyebrow">Start Today</span>
-                <h2>Measure with clarity.<br><span class="hero-accent-word">Own your progress.</span></h2>
+                <h2>Measure with clarity.<br><span class="hero-accent-word ds-serif-italic">Own your progress.</span></h2>
                 <div class="story-cta-row">
                     <a href="<?= $loggedIn ? 'dashboard.php' : 'login.php?mode=register' ?>" class="btn btn-primary btn-lg btn-pill">
                         <?= $loggedIn ? 'Go to Dashboard' : 'Create Free Account' ?>

@@ -68,22 +68,56 @@ bp_render_header('Progress Tracker', 'progress', ['charts' => true, 'gsap' => tr
 </div>
 <?php endif; ?>
 
-<div class="grid-2 mb-3">
-    <div class="panel">
-        <div class="panel-header">
-            <h2 class="panel-title">Weight Trend</h2>
-            <span class="tiny muted" id="prog-w-unit"></span>
+<!-- Full-Width Editorial Weight Hero Chart -->
+<section class="prog-hero-chart ds-crown bento-spotlight mb-3">
+    <div class="panel-header">
+        <div>
+            <span class="ds-eyebrow">Primary Trajectory</span>
+            <h2 class="panel-title mt-1">Weight Over Time</h2>
         </div>
-        <div class="chart-box"><canvas id="progWeightChart"></canvas></div>
+        <span class="badge badge-neutral" id="prog-w-unit"></span>
     </div>
-    <div class="panel">
+    <div class="chart-box"><canvas id="progWeightChart"></canvas></div>
+</section>
+
+<!-- Golden-Ratio BMI Chart + Chronological Summary -->
+<div class="ds-golden mb-3">
+    <div class="panel bento-spotlight">
         <div class="panel-header">
             <h2 class="panel-title">BMI Trend</h2>
             <span class="tiny muted">BMI (kg/m&sup2;)</span>
         </div>
         <div class="chart-box"><canvas id="progBmiChart"></canvas></div>
     </div>
+    <div class="panel bento-spotlight">
+        <span class="ds-eyebrow">Chronological Highlights</span>
+        <h2 class="panel-title mt-1 mb-2">Assessment Milestones</h2>
+        <div class="prog-chronology">
+            <?php foreach (array_slice($records, 0, 5) as $mr):
+                $mbmi = (float)$mr['bmi_score'];
+                $mage = $mr['age'] !== null ? (int)$mr['age'] : null;
+                $mcat = $mr['bmi_category'] ?: bp_bmi_category($mbmi, $mage);
+            ?>
+            <div class="prog-entry">
+                <span class="prog-entry-dot" aria-hidden="true"></span>
+                <div class="prog-entry-date">
+                    <?= bp_e(date('M j', strtotime($mr['recorded_date'] ?: $mr['created_at']))) ?>
+                    <small><?= bp_e(date('Y', strtotime($mr['recorded_date'] ?: $mr['created_at']))) ?></small>
+                </div>
+                <div class="prog-entry-metrics">
+                    <strong data-kg="<?= bp_e($mr['weight_kg']) ?>"><?= bp_e(bp_format_weight((float)$mr['weight_kg'], $units)) ?></strong>
+                    <span class="muted small">BMI <?= bp_e(number_format($mbmi, 1)) ?></span>
+                </div>
+                <div class="prog-entry-right">
+                    <span class="badge badge-<?= bp_e(bp_bmi_color_class($mbmi, $mage)) ?>"><?= bp_e($mcat) ?></span>
+                </div>
+            </div>
+            <?php endforeach; ?>
+        </div>
+    </div>
 </div>
+
+<div class="ds-rule">Full Historical Ledger</div>
 
 <div class="panel">
     <div class="panel-header">

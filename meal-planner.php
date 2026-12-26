@@ -106,41 +106,53 @@ document.addEventListener('DOMContentLoaded', () => {
         }
         const p = record.plan;
         const tips = Array.isArray(p.daily_tips) ? p.daily_tips.map(t => `<li>${esc(t)}</li>`).join('') : '';
-        const daysHtml = p.days.map(d => `
-            <div class="day-card">
-                <div class="day-head">
-                    <strong>${esc(d.day || 'Day')}</strong>
+        const daysHtml = p.days.map(d => {
+            const lunch = d.lunch || {};
+            const lunchNutri = lunch.nutrition || lunch.macros || '';
+            const sideSlots = ['breakfast', 'snack', 'dinner'].map(slot => {
+                const m = d[slot] || {};
+                const label = slot === 'snack' ? 'Evening Snack' : slot.charAt(0).toUpperCase() + slot.slice(1);
+                const nutri = m.nutrition || m.macros || '';
+                return `<div class="meal-mag-row meal-item">
+                    <div class="meal-slot">${label}</div>
+                    <div class="meal-name">${esc(m.name || '—')}</div>
+                    <div class="meal-meta">${esc(m.portion || '')}${nutri ? ' • ' + esc(nutri) : ''}</div>
+                </div>`;
+            }).join('');
+            return `
+            <article class="meal-spread day-card ds-crown">
+                <div class="meal-spread-head">
+                    <strong class="meal-spread-day">${esc(d.day || 'Day')}</strong>
                     ${d.approx_calories ? `<span class="badge badge-neutral">~${esc(d.approx_calories)} kcal est.</span>` : ''}
                 </div>
-                <div class="meal-grid">
-                    ${['breakfast', 'lunch', 'snack', 'dinner'].map(slot => {
-                        const m = d[slot] || {};
-                        const label = slot === 'snack' ? 'Evening Snack' : slot.charAt(0).toUpperCase() + slot.slice(1);
-                        const nutri = m.nutrition || m.macros || '';
-                        return `<div class="meal-item">
-                            <div class="meal-slot">${label}</div>
-                            <div class="meal-name">${esc(m.name || '—')}</div>
-                            <div class="meal-meta">${esc(m.portion || '')}${nutri ? ' • ' + esc(nutri) : ''}</div>
-                        </div>`;
-                    }).join('')}
+                <div class="meal-magazine-grid">
+                    <div class="meal-mag-feature meal-item">
+                        <div class="meal-slot">Featured &middot; Lunch</div>
+                        <div class="meal-name">${esc(lunch.name || '—')}</div>
+                        <div class="meal-meta">${esc(lunch.portion || '')}${lunchNutri ? ' • ' + esc(lunchNutri) : ''}</div>
+                        ${d.alternatives ? `<p class="tiny muted mt-auto mb-0"><strong>Alternatives:</strong> ${esc(d.alternatives)}</p>` : ''}
+                    </div>
+                    <div class="meal-mag-stack">
+                        ${sideSlots}
+                    </div>
                 </div>
-                ${d.alternatives ? `<p class="tiny muted mt-2 mb-0"><strong>Practical alternatives:</strong> ${esc(d.alternatives)}</p>` : ''}
-            </div>
-        `).join('');
+            </article>`;
+        }).join('');
 
         activeWrap.innerHTML = `
-            <div class="panel">
+            <div class="panel panel-accent">
                 <div class="panel-header">
                     <div>
-                        <h2 class="panel-title">${esc(record.title || p.title)}</h2>
+                        <span class="ds-eyebrow">Weekly Spread</span>
+                        <h2 class="panel-title mt-1">${esc(record.title || p.title)}</h2>
                         <div class="tiny muted">${esc(record.goal)} • ${esc(record.diet_preference)} • ${esc(record.cuisine_preference)} • ${esc(record.budget_preference)}</div>
                     </div>
                     ${record.daily_calories_target ? `<span class="badge badge-info">~${esc(record.daily_calories_target)} kcal/day ref.</span>` : ''}
                 </div>
                 ${record.safety_note ? `<div class="alert alert-warning">${esc(record.safety_note)}</div>` : ''}
-                ${p.summary ? `<p class="small muted">${esc(p.summary)}</p>` : ''}
-                <div class="stack">${daysHtml}</div>
-                ${tips ? `<div class="ai-box mt-2"><div class="ai-box-label">General Tips</div><ul style="margin:6px 0 0 18px; padding:0;">${tips}</ul></div>` : ''}
+                ${p.summary ? `<p class="small muted ds-prose">${esc(p.summary)}</p>` : ''}
+                <div class="stack" style="gap:18px;">${daysHtml}</div>
+                ${tips ? `<div class="ai-box mt-3"><div class="ai-box-label">General Tips</div><ul style="margin:6px 0 0 18px; padding:0;">${tips}</ul></div>` : ''}
             </div>
         `;
         window.dispatchEvent(new CustomEvent('biopulse:meal-rendered'));

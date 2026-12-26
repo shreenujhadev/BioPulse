@@ -672,7 +672,8 @@
     function initProgress(gsap, ScrollTrigger, mm) {
         const tl = animatePageHeader(gsap);
         const tiles = document.querySelectorAll('.bento-grid .bento-tile');
-        const chartPanels = document.querySelectorAll('.grid-2 .panel');
+        const chartPanels = document.querySelectorAll('.prog-hero-chart, .ds-golden .panel');
+        const chronEntries = document.querySelectorAll('.prog-entry');
         const rows = document.querySelectorAll('#records-tbody tr');
 
         if (tiles.length) {
@@ -716,6 +717,22 @@
                     clearProps: 'transform',
                     scrollTrigger: { trigger: chartPanels[0], start: 'top 90%', once: true },
                 });
+            });
+        }
+
+        if (chronEntries.length) {
+            gsap.from(chronEntries, {
+                opacity: 0,
+                x: -14,
+                duration: 0.48,
+                stagger: 0.08,
+                ease: 'power3.out',
+                clearProps: 'transform',
+                scrollTrigger: {
+                    trigger: '.prog-chronology',
+                    start: 'top 86%',
+                    once: true,
+                },
             });
         }
 
