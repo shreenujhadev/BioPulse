@@ -15,12 +15,21 @@
         ScrollTrigger.config({ ignoreMobileResize: true });
 
         const dash = document.querySelector('.fluid-dash');
-        if (!dash) return;
+        const story = document.querySelector('.story-main');
+        if (!dash && !story) return;
 
         // Avoid double-animating with app.js CSS entrance
         document.documentElement.classList.add('bp-gsap-ready');
 
         const mm = gsap.matchMedia();
+
+        if (story) {
+            initLandingStory(gsap, ScrollTrigger, mm, story);
+        }
+        if (!dash) {
+            refreshWhenReady(ScrollTrigger);
+            return;
+        }
 
         // ====================================================================
         // ACT 1: OPENING SHOT (Hero Timeline — runs once on load, non-blocking)
@@ -308,11 +317,276 @@
             });
         });
 
-        // Refresh triggers cleanly once fonts & charts settle
+        refreshWhenReady(ScrollTrigger);
+    }
+
+    function refreshWhenReady(ScrollTrigger) {
         if (document.fonts && document.fonts.ready) {
             document.fonts.ready.then(() => ScrollTrigger.refresh());
         }
         window.addEventListener('load', () => ScrollTrigger.refresh(), { once: true });
+    }
+
+    // ========================================================================
+    // LANDING PAGE — APPLE-STYLE PINNED CINEMATIC SCROLL STORY
+    // ========================================================================
+    function initLandingStory(gsap, ScrollTrigger, mm, story) {
+        const hero = story.querySelector('[data-story="hero"]');
+        const heroLines = story.querySelectorAll('.story-line-inner');
+        const heroFade = story.querySelectorAll('.story-fade-el');
+        const heroWm = story.querySelector('.story-hero-wm');
+        const scrollCue = story.querySelector('.story-scroll-cue');
+
+        // Opening keynote title reveal
+        const heroTl = gsap.timeline({ defaults: { ease: 'power3.out' } });
+        if (heroLines.length) {
+            heroTl.from(heroLines, {
+                yPercent: 112,
+                opacity: 0,
+                duration: 0.9,
+                stagger: 0.14,
+                clearProps: 'transform',
+            }, 0.08);
+        }
+        if (heroFade.length) {
+            heroTl.from(heroFade, {
+                y: 22,
+                opacity: 0,
+                duration: 0.72,
+                stagger: 0.09,
+                clearProps: 'transform',
+            }, 0.28);
+        }
+        if (heroWm) {
+            heroTl.from(heroWm, {
+                scale: 0.86,
+                opacity: 0,
+                duration: 1.25,
+                ease: 'power2.out',
+            }, 0.05);
+        }
+
+        // Desktop: Pinned 3-Chapter Camera Showcase + Keynote Word Scrub
+        mm.add('(min-width: 769px)', () => {
+            // Subtle hero depth pull-away as you enter the story
+            if (hero) {
+                gsap.to(hero.querySelector('.story-hero-inner'), {
+                    y: -70,
+                    scale: 0.93,
+                    opacity: 0.25,
+                    ease: 'none',
+                    scrollTrigger: {
+                        trigger: hero,
+                        start: 'top top',
+                        end: 'bottom top',
+                        scrub: 0.5,
+                    },
+                });
+                if (heroWm) {
+                    gsap.to(heroWm, {
+                        y: 120,
+                        scale: 1.16,
+                        rotate: 8,
+                        ease: 'none',
+                        scrollTrigger: {
+                            trigger: hero,
+                            start: 'top top',
+                            end: 'bottom top',
+                            scrub: 0.6,
+                        },
+                    });
+                }
+                if (scrollCue) {
+                    gsap.to(scrollCue, {
+                        opacity: 0,
+                        y: 20,
+                        ease: 'none',
+                        scrollTrigger: {
+                            trigger: hero,
+                            start: 'top top',
+                            end: '25% top',
+                            scrub: true,
+                        },
+                    });
+                }
+            }
+
+            // Chapter 2 — Pinned 3-Scene Crossfade / Zoom / 3D Story
+            const pinWrap = story.querySelector('[data-story="pin-showcase"]');
+            if (pinWrap) {
+                const s0 = pinWrap.querySelector('[data-scene="0"]');
+                const s1 = pinWrap.querySelector('[data-scene="1"]');
+                const s2 = pinWrap.querySelector('[data-scene="2"]');
+                const railItems = pinWrap.querySelectorAll('.story-rail-item');
+                const railFill = pinWrap.querySelector('#story-rail-fill');
+                const ringArc = pinWrap.querySelector('#sv-ring-arc');
+                const curveLine = pinWrap.querySelector('#sv-curve-line');
+                const curveArea = pinWrap.querySelector('.sv-curve-area');
+                const curveDots = pinWrap.querySelectorAll('.sv-dot');
+                const pills = pinWrap.querySelectorAll('.sv-pill');
+                const mealSheet = pinWrap.querySelector('.sv-meal-sheet');
+                const pdfSheet = pinWrap.querySelector('.sv-pdf-sheet');
+
+                const curveLen = curveLine && curveLine.getTotalLength ? curveLine.getTotalLength() : 620;
+
+                // Initial states inside pinned stage
+                gsap.set(s0, { opacity: 1, scale: 1, y: 0, pointerEvents: 'auto' });
+                gsap.set([s1, s2], { opacity: 0, scale: 0.92, y: 46, pointerEvents: 'none' });
+                if (ringArc) gsap.set(ringArc, { strokeDashoffset: 560 });
+                if (curveLine) gsap.set(curveLine, { strokeDasharray: curveLen, strokeDashoffset: curveLen });
+                if (curveArea) gsap.set(curveArea, { opacity: 0 });
+                if (curveDots.length) gsap.set(curveDots, { scale: 0, transformOrigin: 'center center' });
+                if (mealSheet) gsap.set(mealSheet, { rotateY: -12, rotateX: 6, y: 36, opacity: 0.2 });
+                if (pdfSheet) gsap.set(pdfSheet, { rotateY: 14, rotateX: 4, y: 72, x: 40, opacity: 0 });
+
+                const storyTl = gsap.timeline({
+                    scrollTrigger: {
+                        trigger: pinWrap,
+                        start: 'top top',
+                        end: '+=280%',
+                        pin: true,
+                        scrub: 0.75,
+                        anticipatePin: 1,
+                        onUpdate: (self) => {
+                            const p = self.progress;
+                            if (railFill) railFill.style.transform = `scaleX(${p.toFixed(4)})`;
+                            const activeIdx = p < 0.34 ? 0 : (p < 0.68 ? 1 : 2);
+                            railItems.forEach((el, idx) => el.classList.toggle('is-active', idx === activeIdx));
+                        },
+                    },
+                });
+
+                // Scene 1: ring sweeps & pills float apart
+                storyTl.to(ringArc, { strokeDashoffset: 130, duration: 1.0, ease: 'none' }, 0);
+                storyTl.to(pills, {
+                    y: (i) => (i % 2 === 0 ? -16 : 16),
+                    x: (i) => (i < 2 ? -10 : 10),
+                    duration: 1.0,
+                    ease: 'none',
+                }, 0);
+
+                // Transition 1 -> 2
+                storyTl.to(s0, { opacity: 0, scale: 0.88, y: -44, duration: 0.45, ease: 'power2.inOut' }, 1.05);
+                storyTl.to(s1, { opacity: 1, scale: 1, y: 0, duration: 0.5, ease: 'power2.out' }, 1.25);
+
+                // Scene 2: curve draws across & milestone dots pop
+                storyTl.to(curveLine, { strokeDashoffset: 0, duration: 1.1, ease: 'none' }, 1.55);
+                storyTl.to(curveArea, { opacity: 1, duration: 0.6, ease: 'power1.out' }, 1.95);
+                storyTl.to(curveDots, { scale: 1, duration: 0.3, stagger: 0.22, ease: 'back.out(2)' }, 1.65);
+
+                // Transition 2 -> 3
+                storyTl.to(s1, { opacity: 0, scale: 0.88, y: -44, duration: 0.45, ease: 'power2.inOut' }, 2.75);
+                storyTl.to(s2, { opacity: 1, scale: 1, y: 0, duration: 0.5, ease: 'power2.out' }, 2.95);
+
+                // Scene 3: 3D layered sheets glide into crisp hero alignment
+                if (mealSheet) {
+                    storyTl.to(mealSheet, { rotateY: -3, rotateX: 1, y: 0, opacity: 1, duration: 0.9, ease: 'power2.out' }, 3.05);
+                }
+                if (pdfSheet) {
+                    storyTl.to(pdfSheet, { rotateY: 4, rotateX: 0, y: 0, x: 0, opacity: 1, duration: 1.0, ease: 'power2.out' }, 3.18);
+                }
+                storyTl.to({}, { duration: 0.4 });
+            }
+
+            // Chapter 3 — Word-by-word keynote illumination & ECG pulse scrub
+            const words = story.querySelectorAll('#story-big-words span');
+            if (words.length) {
+                gsap.set(words, { opacity: 0.18 });
+                gsap.to(words, {
+                    opacity: 1,
+                    stagger: 0.12,
+                    ease: 'none',
+                    scrollTrigger: {
+                        trigger: story.querySelector('[data-story="statement"]'),
+                        start: 'top 76%',
+                        end: 'center 42%',
+                        scrub: 0.5,
+                    },
+                });
+            }
+            const storyPulse = story.querySelector('#story-pulse-path');
+            if (storyPulse) {
+                const pLen = storyPulse.getTotalLength ? storyPulse.getTotalLength() : 1400;
+                gsap.set(storyPulse, { strokeDasharray: pLen, strokeDashoffset: pLen });
+                gsap.to(storyPulse, {
+                    strokeDashoffset: 0,
+                    ease: 'none',
+                    scrollTrigger: {
+                        trigger: storyPulse,
+                        start: 'top 92%',
+                        end: 'top 38%',
+                        scrub: 0.45,
+                    },
+                });
+            }
+
+            // Chapter 4 — Asymmetric Bento cascade
+            const bentoSec = story.querySelector('[data-story="bento"]');
+            if (bentoSec) {
+                gsap.from(bentoSec.querySelectorAll('.feature-card'), {
+                    opacity: 0,
+                    y: 42,
+                    scale: 0.96,
+                    duration: 0.72,
+                    stagger: 0.1,
+                    ease: 'power3.out',
+                    clearProps: 'transform',
+                    scrollTrigger: {
+                        trigger: bentoSec,
+                        start: 'top 80%',
+                        once: true,
+                    },
+                });
+                gsap.from(bentoSec.querySelector('.trust-strip'), {
+                    opacity: 0,
+                    y: 28,
+                    duration: 0.68,
+                    ease: 'power3.out',
+                    clearProps: 'transform',
+                    scrollTrigger: {
+                        trigger: bentoSec.querySelector('.trust-strip'),
+                        start: 'top 88%',
+                        once: true,
+                    },
+                });
+            }
+
+            // Chapter 5 — Closing cinema reveal
+            const closing = story.querySelector('[data-story="closing"]');
+            if (closing) {
+                gsap.from(closing.querySelector('.story-closing-inner'), {
+                    opacity: 0,
+                    y: 38,
+                    scale: 0.96,
+                    duration: 0.82,
+                    ease: 'power3.out',
+                    clearProps: 'transform',
+                    scrollTrigger: {
+                        trigger: closing,
+                        start: 'top 82%',
+                        once: true,
+                    },
+                });
+            }
+        });
+
+        // Mobile (<=768px): Unpinned graceful vertical reveals (smooth & fast!)
+        mm.add('(max-width: 768px)', () => {
+            story.querySelectorAll('.story-scene, .feature-card, .trust-strip, .story-closing-inner').forEach(el => {
+                gsap.from(el, {
+                    opacity: 0,
+                    y: 24,
+                    duration: 0.58,
+                    ease: 'power2.out',
+                    clearProps: 'transform',
+                    scrollTrigger: {
+                        trigger: el,
+                        start: 'top 88%',
+                        once: true,
+                    },
+                });
+            });
+        });
     }
 
     if (document.readyState === 'loading') {

@@ -3768,3 +3768,416 @@ html.bp-gsap-ready .dash-pulse-divider .pulse-draw-path {
     .bento-hero-row { will-change: auto; }
     .dash-welcome h1 { will-change: auto; }
 }
+
+/* ============================================================================
+   BioPulse Cinematic Landing Story (Apple-style Pinned Showcase)
+   ============================================================================ */
+.story-main { position: relative; z-index: 1; overflow-x: clip; }
+
+/* Chapter 1 — Opening Cinema */
+.story-hero {
+    position: relative;
+    min-height: calc(100vh - 60px);
+    min-height: calc(100dvh - 60px);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 56px 24px 88px;
+    overflow: hidden;
+}
+.story-hero-wm {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: min(560px, 78vw);
+    height: auto;
+    transform: translate(-50%, -50%);
+    opacity: 0.065;
+    pointer-events: none;
+    user-select: none;
+    z-index: 0;
+}
+html:not(.dark-mode) .story-hero-wm { opacity: 0.075; filter: brightness(0.68); }
+.story-hero-inner {
+    position: relative;
+    z-index: 1;
+    max-width: 920px;
+    margin: 0 auto;
+}
+.story-display-title {
+    font-size: clamp(2.8rem, 6.8vw, 5.5rem);
+    font-weight: 700;
+    letter-spacing: -0.048em;
+    line-height: 1.03;
+    margin: 14px 0 22px;
+}
+.story-line { display: block; overflow: hidden; padding-bottom: 0.06em; }
+.story-line-inner { display: inline-block; }
+.story-lead {
+    max-width: 580px;
+    margin: 0 auto 30px;
+    font-size: clamp(1rem, 1.5vw, 1.2rem);
+    line-height: 1.62;
+    color: var(--text-muted);
+}
+.story-cta-row {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+.story-scroll-cue {
+    position: absolute;
+    bottom: 24px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.68rem;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+}
+.story-scroll-line {
+    width: 1px;
+    height: 36px;
+    background: var(--hairline-strong);
+    position: relative;
+    overflow: hidden;
+}
+.story-scroll-line i {
+    position: absolute;
+    left: 0;
+    top: -100%;
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(180deg, transparent, #b98263);
+    animation: bp-scroll-drop 1.9s ease-in-out infinite;
+}
+@keyframes bp-scroll-drop {
+    0% { top: -100%; }
+    100% { top: 100%; }
+}
+
+/* Chapter 2 — Pinned 3-Scene Showcase */
+.story-pin-wrap {
+    position: relative;
+    width: 100%;
+    background: linear-gradient(180deg, transparent 0%, color-mix(in srgb, var(--surface) 44%, transparent) 18%, color-mix(in srgb, var(--surface) 44%, transparent) 82%, transparent 100%);
+}
+.story-pin-stage {
+    position: relative;
+    min-height: 100vh;
+    min-height: 100dvh;
+    max-width: 1180px;
+    margin: 0 auto;
+    padding: 84px 28px 56px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+}
+.story-rail {
+    position: absolute;
+    top: 84px;
+    left: 28px;
+    right: 28px;
+    display: flex;
+    align-items: center;
+    gap: 24px;
+    z-index: 4;
+}
+.story-rail-item {
+    font-size: 0.78rem;
+    font-weight: 550;
+    color: var(--text-subtle);
+    transition: color 0.25s ease;
+    white-space: nowrap;
+}
+.story-rail-item span { font-variant-numeric: tabular-nums; margin-right: 5px; opacity: 0.75; }
+.story-rail-item.is-active { color: var(--text); font-weight: 650; }
+.story-rail-item.is-active span { color: var(--accent-ink); opacity: 1; }
+.story-rail-track {
+    flex: 1;
+    height: 2px;
+    border-radius: 99px;
+    background: var(--hairline-strong);
+    overflow: hidden;
+    position: relative;
+}
+.story-rail-track i {
+    display: block;
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(90deg, #53675f, #b98263);
+    transform-origin: left center;
+    transform: scaleX(0);
+}
+
+.story-scene {
+    position: absolute;
+    inset: 120px 28px 64px;
+    display: flex;
+    align-items: center;
+}
+.story-scene-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr);
+    gap: 56px;
+    align-items: center;
+    width: 100%;
+}
+.story-eyebrow {
+    display: inline-block;
+    font-size: 0.72rem;
+    font-weight: 650;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--accent-ink);
+    margin-bottom: 12px;
+}
+.story-scene-copy h2 {
+    font-size: clamp(1.9rem, 3.4vw, 2.95rem);
+    font-weight: 700;
+    letter-spacing: -0.036em;
+    line-height: 1.08;
+    margin-bottom: 16px;
+}
+.story-scene-copy p {
+    font-size: 1.02rem;
+    line-height: 1.65;
+    color: var(--text-muted);
+    max-width: 440px;
+}
+.story-visual {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    perspective: 1200px;
+}
+.story-preview-note {
+    position: absolute;
+    bottom: 24px;
+    left: 28px;
+    right: 28px;
+    text-align: center;
+    font-size: 0.72rem;
+    color: var(--text-subtle);
+}
+
+/* Scene 1 Visual — Large Ring + Orbiting Pills */
+.sv-ring-stage {
+    position: relative;
+    width: 340px;
+    height: 340px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+.sv-halo {
+    position: absolute;
+    inset: -20px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(185, 130, 99, 0.22) 0%, rgba(83, 103, 95, 0.12) 48%, transparent 72%);
+    filter: blur(26px);
+}
+.sv-ring-svg { width: 280px; height: 280px; position: relative; z-index: 1; }
+.sv-ring-center {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    z-index: 2;
+}
+.sv-ring-center strong {
+    font-size: 3.1rem;
+    font-weight: 700;
+    letter-spacing: -0.045em;
+    line-height: 1.02;
+    margin: 2px 0;
+}
+.sv-pill {
+    position: absolute;
+    z-index: 3;
+    padding: 8px 13px;
+    border-radius: 999px;
+    background: var(--surface);
+    border: 1px solid var(--border-strong);
+    box-shadow: var(--shadow-md);
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--text);
+    white-space: nowrap;
+}
+.sv-p1 { top: 22px; left: -34px; }
+.sv-p2 { top: 48px; right: -28px; }
+.sv-p3 { bottom: 52px; left: -24px; }
+.sv-p4 { bottom: 20px; right: -16px; }
+
+/* Scene 2 Visual — Glowing Area Curve */
+.sv-chart-card {
+    width: 100%;
+    max-width: 500px;
+    padding: 24px 24px 16px;
+    border-radius: 26px;
+    background: var(--surface);
+    border: 1px solid var(--hairline-strong);
+    box-shadow: inset 0 1px 0 var(--rim-light), var(--shadow-lg);
+}
+.sv-chart-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 12px;
+    font-size: 0.86rem;
+    font-weight: 600;
+}
+.sv-curve-svg { width: 100%; height: auto; display: block; }
+
+/* Scene 3 Visual — Layered 3D Meal & PDF Sheets */
+.sv-stack-3d {
+    position: relative;
+    width: 100%;
+    max-width: 470px;
+    height: 310px;
+    perspective: 1200px;
+}
+.sv-meal-sheet {
+    position: absolute;
+    top: 8px;
+    left: 0;
+    width: 310px;
+    padding: 22px;
+    border-radius: 22px;
+    background: var(--surface);
+    border: 1px solid var(--hairline-strong);
+    box-shadow: inset 0 1px 0 var(--rim-light), var(--shadow-lg);
+}
+.sv-sheet-kicker {
+    font-size: 0.68rem;
+    font-weight: 650;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--accent-ink);
+}
+.sv-sheet-title { font-size: 1.15rem; font-weight: 650; margin: 4px 0 14px; }
+.sv-meal-rows { display: flex; flex-direction: column; gap: 10px; }
+.sv-meal-rows > div {
+    padding: 9px 12px;
+    border-radius: 10px;
+    background: var(--surface-2);
+}
+.sv-meal-rows span { display: block; font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-muted); }
+.sv-meal-rows strong { display: block; font-size: 0.84rem; margin-top: 2px; }
+.sv-pdf-sheet {
+    position: absolute;
+    bottom: 0;
+    right: 0;
+    width: 240px;
+    border-radius: 14px;
+    overflow: hidden;
+    background: #f6f4ef;
+    color: #1c2326;
+    border: 1px solid #d4cfc4;
+    box-shadow: 0 24px 54px rgba(0, 0, 0, 0.36);
+}
+.sv-pdf-bar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 13px 14px;
+    background: #1c2326;
+    color: #eae7df;
+    font-size: 0.78rem;
+    font-weight: 650;
+    border-bottom: 3px solid #b98263;
+}
+.sv-pdf-lines { padding: 14px; display: flex; flex-direction: column; gap: 9px; }
+.sv-pdf-lines i { display: block; height: 8px; border-radius: 4px; background: #d6d1c6; width: 100%; }
+.sv-pdf-lines i.short { width: 62%; }
+.sv-pdf-lines i.mid { width: 78%; }
+.sv-pdf-boxes { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 4px 0; }
+.sv-pdf-boxes span { height: 42px; border-radius: 6px; background: #eae7df; }
+
+/* Chapter 3 — Keynote Statement Band */
+.story-statement {
+    padding: 112px 24px 64px;
+    text-align: center;
+}
+.story-statement-inner { max-width: 980px; margin: 0 auto 48px; }
+.story-big-words {
+    font-size: clamp(2rem, 4.6vw, 3.6rem);
+    font-weight: 700;
+    letter-spacing: -0.04em;
+    line-height: 1.18;
+    color: var(--text);
+    margin: 0;
+}
+.story-pulse-band { max-width: 1180px; height: 68px; margin: 0 auto; }
+
+/* Chapter 4 — Bento Band Spacing */
+.story-bento-band { padding-top: 28px; padding-bottom: 56px; }
+
+/* Chapter 5 — Closing Cinema CTA */
+.story-closing {
+    position: relative;
+    padding: 104px 24px 36px;
+    text-align: center;
+    overflow: hidden;
+    background: radial-gradient(640px 340px at 50% 42%, rgba(185, 130, 99, 0.14), transparent 72%);
+}
+.story-closing-wm {
+    position: absolute;
+    left: 50%;
+    top: 40%;
+    width: 340px;
+    height: auto;
+    transform: translate(-50%, -50%);
+    opacity: 0.05;
+    pointer-events: none;
+}
+.story-closing-inner { position: relative; z-index: 1; max-width: 720px; margin: 0 auto 72px; }
+.story-closing-inner h2 {
+    font-size: clamp(2.1rem, 4.8vw, 3.7rem);
+    font-weight: 700;
+    letter-spacing: -0.042em;
+    line-height: 1.08;
+    margin: 8px 0 28px;
+}
+.story-footer { max-width: 1140px; margin: 0 auto; text-align: center; }
+
+/* Mobile Unpinned Story Layout */
+@media (max-width: 768px) {
+    .story-hero { min-height: calc(100dvh - 58px); padding: 48px 18px 80px; }
+    .story-scroll-cue { bottom: 18px; }
+    .story-pin-stage { min-height: auto; padding: 40px 18px 28px; gap: 36px; }
+    .story-rail { display: none; }
+    .story-scene { position: static; opacity: 1 !important; transform: none !important; }
+    .story-scene-grid { grid-template-columns: 1fr; gap: 28px; }
+    .story-scene-copy { text-align: center; }
+    .story-scene-copy p { margin: 0 auto; }
+    .story-preview-note { position: static; margin-top: 8px; }
+    .sv-ring-stage { width: 250px; height: 250px; }
+    .sv-ring-svg { width: 210px; height: 210px; }
+    .sv-pill { display: none; }
+    .sv-stack-3d { height: auto; display: flex; flex-direction: column; gap: 16px; }
+    .sv-meal-sheet, .sv-pdf-sheet { position: static; width: 100%; transform: none !important; }
+    .story-statement { padding: 64px 18px 36px; }
+    .story-closing { padding: 72px 18px 28px; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .story-scroll-line i { animation: none !important; top: 0; }
+    .story-pin-stage { min-height: auto; padding-top: 64px; gap: 56px; }
+    .story-rail { display: none; }
+    .story-scene { position: static; opacity: 1 !important; transform: none !important; }
+    .story-preview-note { position: static; }
+}

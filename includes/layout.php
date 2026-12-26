@@ -85,10 +85,11 @@ function bp_render_ambient(): void {
     <?php
 }
 
-function bp_render_public_start(string $title, string $actionsHtml = '', string $assetPrefix = ''): void {
+function bp_render_public_start(string $title, string $actionsHtml = '', string $assetPrefix = '', array $options = []): void {
     $sessionTheme = $_SESSION['preferred_theme'] ?? null;
     $defaultClass = ($sessionTheme === 'light') ? '' : 'dark-mode';
     $themeColor = ($sessionTheme === 'light') ? '#EAE7DF' : '#1C2326';
+    $loadGsap = !empty($options['gsap']);
     ?>
 <!DOCTYPE html>
 <html lang="en" class="<?= bp_e($defaultClass) ?>" data-auth="0">
@@ -105,6 +106,11 @@ function bp_render_public_start(string $title, string $actionsHtml = '', string 
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="<?= bp_e(bp_asset_url('assets/css/style.css', $assetPrefix)) ?>">
+    <?php if ($loadGsap): ?>
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js" defer></script>
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/ScrollTrigger.min.js" defer></script>
+    <script src="<?= bp_e(bp_asset_url('assets/js/motion.js', $assetPrefix)) ?>" defer></script>
+    <?php endif; ?>
     <script>
       (function(){
         var saved = localStorage.getItem('bp_theme') || localStorage.getItem('theme');
