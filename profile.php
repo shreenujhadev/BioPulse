@@ -213,7 +213,15 @@ bp_render_header('Settings', 'profile', [
 <div class="alert alert-<?= bp_e($msgType) ?>" role="<?= $msgType === 'error' ? 'alert' : 'status' ?>"><?= bp_e($msg) ?></div>
 <?php endif; ?>
 
-<div class="grid-asymmetric" id="settings">
+<div class="settings-layout" id="settings">
+    <nav class="settings-nav" aria-label="Settings sections">
+        <a href="#appearance" class="sn-link active">Appearance</a>
+        <a href="#measurements" class="sn-link">Measurement Units</a>
+        <a href="#profile" class="sn-link">Personal Info</a>
+        <a href="#security" class="sn-link">Password</a>
+        <a href="#delete-account-form" class="sn-link sn-danger">Delete Account</a>
+    </nav>
+    <div class="settings-content">
     <div class="stack">
         <!-- Appearance Section -->
         <section class="panel" id="appearance">
@@ -396,6 +404,7 @@ bp_render_header('Settings', 'profile', [
             <?php if (isset($fieldErrors['delete_ack'])): ?><div class="field-error mb-2"><?= bp_e($fieldErrors['delete_ack']) ?></div><?php endif; ?>
             <button type="submit" class="btn btn-danger btn-block" data-loading-text="Deleting account...">Permanently Delete Account</button>
         </form>
+    </div>
     </div>
 </div>
 <script>

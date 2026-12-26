@@ -63,6 +63,51 @@ window.BioPulse = (function () {
             link.addEventListener('click', () => setSidebar(false));
         });
     }
+    const bnMore = document.getElementById('bp-bn-more');
+    if (bnMore) bnMore.addEventListener('click', () => setSidebar(true));
+
+    // Desktop collapsible icon rail
+    const railBtn = document.getElementById('rail-toggle');
+    if (railBtn) {
+        railBtn.addEventListener('click', () => {
+            const collapsed = document.documentElement.classList.toggle('bp-rail-collapsed');
+            railBtn.setAttribute('aria-label', collapsed ? 'Expand sidebar' : 'Collapse sidebar');
+            railBtn.setAttribute('title', collapsed ? 'Expand sidebar' : 'Collapse sidebar');
+            try { localStorage.setItem('bp_rail_collapsed', collapsed ? '1' : '0'); } catch (e) {}
+        });
+    }
+
+    // Fine-pointer cursor spotlight & gentle 3D tilt (desktop only)
+    const isFinePointer = window.matchMedia && window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+    if (!prefersReducedMotion && isFinePointer) {
+        document.querySelectorAll('.bento-spotlight').forEach(card => {
+            card.addEventListener('pointermove', (e) => {
+                const r = card.getBoundingClientRect();
+                card.style.setProperty('--mx', `${e.clientX - r.left}px`);
+                card.style.setProperty('--my', `${e.clientY - r.top}px`);
+            }, { passive: true });
+        });
+        document.querySelectorAll('[data-tilt]').forEach(el => {
+            el.addEventListener('pointermove', (e) => {
+                const r = el.getBoundingClientRect();
+                const px = (e.clientX - r.left) / r.width - 0.5;
+                const py = (e.clientY - r.top) / r.height - 0.5;
+                el.style.transform = `perspective(900px) rotateX(${(-py * 3.5).toFixed(2)}deg) rotateY(${(px * 3.5).toFixed(2)}deg) translateY(-2px)`;
+            }, { passive: true });
+            el.addEventListener('pointerleave', () => {
+                el.style.transform = '';
+            });
+        });
+    }
+
+    // Settings jump-nav active highlight
+    document.querySelectorAll('.settings-nav .sn-link').forEach(link => {
+        link.addEventListener('click', () => {
+            document.querySelectorAll('.settings-nav .sn-link').forEach(l => l.classList.remove('active'));
+            link.classList.add('active');
+        });
+    });
+
     window.addEventListener('resize', () => {
         if (window.innerWidth > 1024 && sidebar && sidebar.classList.contains('open')) {
             setSidebar(false);

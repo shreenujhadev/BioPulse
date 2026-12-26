@@ -46,21 +46,24 @@ bp_render_header('Progress Tracker', 'progress', ['charts' => true, 'units' => $
     $dw = (float)$newest['weight_kg'] - (float)$oldest['weight_kg'];
     $db = (float)$newest['bmi_score'] - (float)$oldest['bmi_score'];
 ?>
-<div class="grid-3 mb-3">
-    <div class="stat-tile">
-        <div class="stat-label">Total Recorded Assessments</div>
-        <div class="stat-value"><?= count($records) ?></div>
-        <div class="stat-meta"><?= bp_e(date('M j, Y', strtotime($oldest['created_at']))) ?> &rarr; <?= bp_e(date('M j, Y', strtotime($newest['created_at']))) ?></div>
+<div class="bento-grid mb-3">
+    <div class="bento-span-6 bento-tile bento-energy bento-spotlight">
+        <div class="bento-kicker">Net Weight Change (First &rarr; Latest)</div>
+        <div class="bento-big copper-num" style="font-size:2.1rem;" id="cmp-weight-diff"><?= ($dw > 0 ? '+' : '') . bp_e(number_format($dw, 1)) ?> kg</div>
+        <div class="bento-foot">
+            <span class="muted small">Start: <span data-kg="<?= bp_e($oldest['weight_kg']) ?>"><?= bp_e(bp_format_weight((float)$oldest['weight_kg'], $units)) ?></span></span>
+            <span class="badge badge-neutral"><?= bp_e(date('M j, Y', strtotime($oldest['created_at']))) ?> &rarr; <?= bp_e(date('M j, Y', strtotime($newest['created_at']))) ?></span>
+        </div>
     </div>
-    <div class="stat-tile">
-        <div class="stat-label">Weight Change (First &rarr; Latest)</div>
-        <div class="stat-value" id="cmp-weight-diff"><?= ($dw > 0 ? '+' : '') . bp_e(number_format($dw, 1)) ?> kg</div>
-        <div class="stat-meta">Start: <span data-kg="<?= bp_e($oldest['weight_kg']) ?>"><?= bp_e(bp_format_weight((float)$oldest['weight_kg'], $units)) ?></span></div>
+    <div class="bento-span-3 bento-tile bento-spotlight">
+        <span class="bento-kicker">Assessments</span>
+        <div class="bento-big" style="font-size:2.05rem;"><?= count($records) ?></div>
+        <span class="tiny muted mt-auto">Saved snapshots</span>
     </div>
-    <div class="stat-tile">
-        <div class="stat-label">BMI Change (First &rarr; Latest)</div>
-        <div class="stat-value"><?= ($db > 0 ? '+' : '') . bp_e(number_format($db, 1)) ?></div>
-        <div class="stat-meta">Start: <?= bp_e(number_format((float)$oldest['bmi_score'], 1)) ?> &rarr; Latest: <?= bp_e(number_format((float)$newest['bmi_score'], 1)) ?></div>
+    <div class="bento-span-3 bento-tile bento-spotlight">
+        <span class="bento-kicker">BMI Delta</span>
+        <div class="bento-big" style="font-size:2.05rem;"><?= ($db > 0 ? '+' : '') . bp_e(number_format($db, 1)) ?></div>
+        <span class="tiny muted mt-auto"><?= bp_e(number_format((float)$oldest['bmi_score'], 1)) ?> &rarr; <?= bp_e(number_format((float)$newest['bmi_score'], 1)) ?></span>
     </div>
 </div>
 <?php endif; ?>

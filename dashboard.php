@@ -55,6 +55,22 @@ if ($latest) {
 $hour = (int)date('G');
 $greeting = $hour < 12 ? 'Good morning' : ($hour < 17 ? 'Good afternoon' : 'Good evening');
 
+// Real latest saved meal plan (strictly scoped to authenticated user)
+$latestPlan = null;
+if (function_exists('bp_table_exists') && bp_table_exists($conn, 'meal_plans')) {
+    $mp = $conn->prepare("SELECT id, title, goal, diet_preference, cuisine_preference, daily_calories_target, created_at FROM meal_plans WHERE user_id = ? ORDER BY created_at DESC LIMIT 1");
+    if ($mp) {
+        $mp->bind_param('i', $userId);
+        $mp->execute();
+        $latestPlan = $mp->get_result()->fetch_assoc() ?: null;
+        $mp->close();
+    }
+}
+
+$bmrSharePct = (!empty($latest['bmr_kcal']) && !empty($latest['tdee_kcal']) && (float)$latest['tdee_kcal'] > 0)
+    ? max(30, min(92, (int)round(((float)$latest['bmr_kcal'] / (float)$latest['tdee_kcal']) * 100)))
+    : null;
+
 bp_render_header('Dashboard', 'dashboard', ['charts' => true, 'user' => $user, 'units' => $units]);
 ?>
 <div class="fluid-dash">
@@ -95,109 +111,84 @@ bp_render_header('Dashboard', 'dashboard', ['charts' => true, 'user' => $user, '
     </section>
     <?php else: ?>
 
-    <!-- Signature Asymmetric Overview (Fluid Ring + Open Hairline Metrics) -->
-    <section class="dash-overview" aria-label="Latest health overview">
-        <img class="dash-mark-watermark" src="<?= bp_e(bp_asset_url('assets/img/biopulse-mark.png')) ?>" alt="" aria-hidden="true">
-        <div class="dash-focal">
-            <div class="dash-ring-row">
-                <div class="bmi-ring-wrap">
-                    <span class="bmi-ring-halo" aria-hidden="true"></span>
-                    <svg class="bmi-ring-svg" viewBox="0 0 200 200" role="img" aria-label="BMI indicator <?= bp_e(number_format($bmiVal, 1)) ?>">
-                        <defs>
-                            <linearGradient id="bmiCopperGrad" x1="0" y1="0" x2="1" y2="1">
-                                <stop offset="0%" stop-color="#53675F"/>
-                                <stop offset="100%" stop-color="#B98263"/>
-                            </linearGradient>
-                        </defs>
-                        <circle class="bmi-ring-track" cx="100" cy="100" r="<?= $ringRadius ?>"></circle>
-                        <circle
-                            class="bmi-ring-arc tone-<?= bp_e($bmiColor) ?>"
-                            cx="100" cy="100" r="<?= $ringRadius ?>"
-                            stroke-dasharray="<?= bp_e(number_format($ringCirc, 2, '.', '')) ?>"
-                            stroke-dashoffset="<?= bp_e(number_format($ringOffset, 2, '.', '')) ?>"
-                            data-target-offset="<?= bp_e(number_format($ringOffset, 2, '.', '')) ?>"
-                            id="bmi-ring-arc"
-                        ></circle>
-                    </svg>
-                    <div class="bmi-ring-center">
-                        <span class="bmi-ring-kicker">BMI Est.</span>
-                        <span class="bmi-ring-value" id="bmi-ring-value" data-target="<?= bp_e(number_format($bmiVal, 1, '.', '')) ?>"><?= bp_e(number_format($bmiVal, 1)) ?></span>
-                        <span class="bmi-ring-unit">kg / m&sup2;</span>
+    <!-- Row 2: 12-Col Asymmetric Bento Overview -->
+    <section class="bento-grid" aria-label="Latest health overview">
+        <!-- Hero Vitality Tile (7 cols) -->
+        <div class="bento-span-7 dash-overview bento-spotlight" data-tilt>
+            <img class="dash-mark-watermark" src="<?= bp_e(bp_asset_url('assets/img/biopulse-mark.png')) ?>" alt="" aria-hidden="true">
+            <div class="dash-focal">
+                <div class="dash-ring-row">
+                    <div class="bmi-ring-wrap">
+                        <span class="bmi-ring-halo" aria-hidden="true"></span>
+                        <svg class="bmi-ring-svg" viewBox="0 0 200 200" role="img" aria-label="BMI indicator <?= bp_e(number_format($bmiVal, 1)) ?>">
+                            <defs>
+                                <linearGradient id="bmiCopperGrad" x1="0" y1="0" x2="1" y2="1">
+                                    <stop offset="0%" stop-color="#53675F"/>
+                                    <stop offset="100%" stop-color="#B98263"/>
+                                </linearGradient>
+                            </defs>
+                            <circle class="bmi-ring-track" cx="100" cy="100" r="<?= $ringRadius ?>"></circle>
+                            <circle
+                                class="bmi-ring-arc tone-<?= bp_e($bmiColor) ?>"
+                                cx="100" cy="100" r="<?= $ringRadius ?>"
+                                stroke-dasharray="<?= bp_e(number_format($ringCirc, 2, '.', '')) ?>"
+                                stroke-dashoffset="<?= bp_e(number_format($ringOffset, 2, '.', '')) ?>"
+                                data-target-offset="<?= bp_e(number_format($ringOffset, 2, '.', '')) ?>"
+                                id="bmi-ring-arc"
+                            ></circle>
+                        </svg>
+                        <div class="bmi-ring-center">
+                            <span class="bmi-ring-kicker">BMI Est.</span>
+                            <span class="bmi-ring-value" id="bmi-ring-value" data-target="<?= bp_e(number_format($bmiVal, 1, '.', '')) ?>"><?= bp_e(number_format($bmiVal, 1)) ?></span>
+                            <span class="bmi-ring-unit">kg / m&sup2;</span>
+                        </div>
+                    </div>
+
+                    <div class="dash-focal-copy">
+                        <div class="dash-status-pill tone-<?= bp_e($bmiColor) ?>"><?= bp_e($bmiCat) ?></div>
+                        <div class="dash-focal-headline"><?= bp_e($bmiInsight) ?></div>
+                        <p class="dash-focal-meta">
+                            Recorded <?= bp_e(date('M j, Y', strtotime($latest['recorded_date'] ?: $latest['created_at']))) ?>.
+                            Screening estimate — not a medical diagnosis.
+                        </p>
                     </div>
                 </div>
 
-                <div class="dash-focal-copy">
-                    <div class="dash-status-pill tone-<?= bp_e($bmiColor) ?>"><?= bp_e($bmiCat) ?></div>
-                    <div class="dash-focal-headline"><?= bp_e($bmiInsight) ?></div>
-                    <p class="dash-focal-meta">
-                        Recorded <?= bp_e(date('M j, Y', strtotime($latest['recorded_date'] ?: $latest['created_at']))) ?>.
-                        General screening indicator only — not a medical diagnosis.
-                    </p>
+                <?php if (!$isMinor): ?>
+                <div class="spectrum-wrap">
+                    <div class="spectrum-track" role="presentation">
+                        <div class="spectrum-pin" style="left: <?= bp_e($bmiPos) ?>%"></div>
+                    </div>
+                    <div class="spectrum-labels">
+                        <span>Underweight</span>
+                        <span>Normal 18.5–24.9</span>
+                        <span>Overweight</span>
+                        <span>30+</span>
+                    </div>
                 </div>
+                <?php endif; ?>
             </div>
-
-            <?php if (!$isMinor): ?>
-            <div class="spectrum-wrap">
-                <div class="spectrum-track" role="presentation">
-                    <div class="spectrum-pin" style="left: <?= bp_e($bmiPos) ?>%"></div>
-                </div>
-                <div class="spectrum-labels">
-                    <span>Underweight</span>
-                    <span>Normal 18.5–24.9</span>
-                    <span>Overweight</span>
-                    <span>Obesity 30+</span>
-                </div>
-            </div>
-            <?php endif; ?>
         </div>
 
-        <div class="dash-metrics-list">
-            <div class="dash-metric-row">
-                <div>
-                    <span class="dash-metric-label">Weight</span>
-                    <span class="dash-metric-sub">Height <span data-cm="<?= bp_e($latest['height_cm']) ?>"><?= bp_e(bp_format_height((float)$latest['height_cm'], $units)) ?></span></span>
-                </div>
-                <div class="dash-metric-value-wrap">
-                    <div class="dash-metric-value" data-kg="<?= bp_e($latest['weight_kg']) ?>"><?= bp_e(bp_format_weight((float)$latest['weight_kg'], $units)) ?></div>
-                    <?php if ($weightDeltaKg !== null): ?>
-                    <span class="dash-delta" id="dash-prev-delta" data-delta-kg="<?= bp_e($weightDeltaKg) ?>">
-                        <?= ($weightDeltaKg > 0 ? '+' : '') . bp_e(number_format($units === 'imperial' ? $weightDeltaKg * 2.20462262 : $weightDeltaKg, 1)) ?> <?= $units === 'imperial' ? 'lbs' : 'kg' ?> vs last
-                    </span>
-                    <?php endif; ?>
-                </div>
-            </div>
-
-            <div class="dash-metric-row">
-                <div>
-                    <span class="dash-metric-label">Resting burn (BMR)</span>
-                    <span class="dash-metric-sub"><?= !empty($latest['bmr_kcal']) ? 'Mifflin-St Jeor estimate' : 'Add age &amp; sex in calculator' ?></span>
-                </div>
-                <div class="dash-metric-value-wrap">
-                    <div class="dash-metric-value">
-                        <?= !empty($latest['bmr_kcal']) ? '<span data-count-num="' . bp_e(round((float)$latest['bmr_kcal'])) . '">' . bp_e(number_format((float)$latest['bmr_kcal'], 0)) . '</span><small>kcal</small>' : '—' ?>
+        <!-- Stacked Kinetic Metric Cluster (5 cols) -->
+        <div class="bento-span-5 bento-metric-cluster">
+            <div class="bento-pair">
+                <div class="bento-tile bento-spotlight">
+                    <span class="bento-kicker">Latest Weight</span>
+                    <div class="bento-big" data-kg="<?= bp_e($latest['weight_kg']) ?>"><?= bp_e(bp_format_weight((float)$latest['weight_kg'], $units)) ?></div>
+                    <div class="bento-foot">
+                        <span class="muted tiny">Height <span data-cm="<?= bp_e($latest['height_cm']) ?>"><?= bp_e(bp_format_height((float)$latest['height_cm'], $units)) ?></span></span>
+                        <?php if ($weightDeltaKg !== null): ?>
+                        <span class="bento-chip" id="dash-prev-delta" data-delta-kg="<?= bp_e($weightDeltaKg) ?>">
+                            <?= ($weightDeltaKg > 0 ? '+' : '') . bp_e(number_format($units === 'imperial' ? $weightDeltaKg * 2.20462262 : $weightDeltaKg, 1)) ?> <?= $units === 'imperial' ? 'lbs' : 'kg' ?> vs last
+                        </span>
+                        <?php endif; ?>
                     </div>
                 </div>
-            </div>
 
-            <div class="dash-metric-row">
-                <div>
-                    <span class="dash-metric-label">Daily energy (TDEE)</span>
-                    <span class="dash-metric-sub"><?= !empty($latest['tdee_kcal']) ? 'Estimated maintenance' : 'Requires BMR inputs' ?></span>
-                </div>
-                <div class="dash-metric-value-wrap">
-                    <div class="dash-metric-value">
-                        <?= !empty($latest['tdee_kcal']) ? '<span data-count-num="' . bp_e(round((float)$latest['tdee_kcal'])) . '">' . bp_e(number_format((float)$latest['tdee_kcal'], 0)) . '</span><small>kcal</small>' : '—' ?>
-                    </div>
-                </div>
-            </div>
-
-            <div class="dash-metric-row">
-                <div>
-                    <span class="dash-metric-label"><?= !$isMinor ? 'Healthy weight range' : 'Waist-to-hip ratio' ?></span>
-                    <span class="dash-metric-sub"><?= !$isMinor ? 'Adult BMI 18.5–24.9 reference' : 'Adult bands do not apply under 18' ?></span>
-                </div>
-                <div class="dash-metric-value-wrap">
-                    <div class="dash-metric-value" style="font-size:1.12rem;">
+                <div class="bento-tile bento-spotlight">
+                    <span class="bento-kicker"><?= !$isMinor ? 'Healthy Ref.' : 'WHR Ratio' ?></span>
+                    <div class="bento-mid">
                         <?php if (!$isMinor && !empty($latest['healthy_weight_min_kg']) && !empty($latest['healthy_weight_max_kg'])): ?>
                             <span data-range-min-kg="<?= bp_e($latest['healthy_weight_min_kg']) ?>" data-range-max-kg="<?= bp_e($latest['healthy_weight_max_kg']) ?>">
                                 <?= bp_e(bp_format_weight((float)$latest['healthy_weight_min_kg'], $units)) ?> – <?= bp_e(bp_format_weight((float)$latest['healthy_weight_max_kg'], $units)) ?>
@@ -208,13 +199,51 @@ bp_render_header('Dashboard', 'dashboard', ['charts' => true, 'user' => $user, '
                             —
                         <?php endif; ?>
                     </div>
+                    <div class="bento-foot">
+                        <span class="muted tiny"><?= !$isMinor ? 'Adult BMI 18.5–24.9 band' : 'Adult bands not applied <18' ?></span>
+                    </div>
                 </div>
+            </div>
+
+            <!-- Wide Patina Energy Signature Tile -->
+            <div class="bento-tile bento-energy bento-spotlight">
+                <div class="bento-energy-head">
+                    <span class="bento-kicker">Energy Signature</span>
+                    <span class="tiny muted">Mifflin-St Jeor est.</span>
+                </div>
+                <div class="bento-energy-cols">
+                    <div>
+                        <span class="tiny muted">Resting (BMR)</span>
+                        <div class="bento-big">
+                            <?= !empty($latest['bmr_kcal']) ? '<span data-count-num="' . bp_e(round((float)$latest['bmr_kcal'])) . '">' . bp_e(number_format((float)$latest['bmr_kcal'], 0)) . '</span><small> kcal</small>' : '—' ?>
+                        </div>
+                    </div>
+                    <div class="bento-energy-sep" aria-hidden="true"></div>
+                    <div>
+                        <span class="tiny muted">Daily (TDEE)</span>
+                        <div class="bento-big copper-num">
+                            <?= !empty($latest['tdee_kcal']) ? '<span data-count-num="' . bp_e(round((float)$latest['tdee_kcal'])) . '">' . bp_e(number_format((float)$latest['tdee_kcal'], 0)) . '</span><small> kcal</small>' : '—' ?>
+                        </div>
+                    </div>
+                </div>
+                <?php if ($bmrSharePct !== null): ?>
+                <div class="energy-split">
+                    <div class="energy-split-bar" role="presentation">
+                        <span class="energy-seg-bmr" style="width: <?= $bmrSharePct ?>%"></span>
+                        <span class="energy-seg-act" style="width: <?= 100 - $bmrSharePct ?>%"></span>
+                    </div>
+                    <div class="energy-split-labels">
+                        <span>Resting <?= $bmrSharePct ?>%</span>
+                        <span>Activity <?= 100 - $bmrSharePct ?>%</span>
+                    </div>
+                </div>
+                <?php endif; ?>
             </div>
         </div>
     </section>
 
     <?php if ($isMinor): ?>
-    <div class="dash-notice" role="note">
+    <div class="dash-notice mt-2" role="note">
         Adult BMI classifications and healthy weight ranges are not applied to users under 18. Please consult a pediatrician or registered dietitian for age- and sex-specific growth percentiles.
     </div>
     <?php endif; ?>
@@ -235,103 +264,126 @@ bp_render_header('Dashboard', 'dashboard', ['charts' => true, 'user' => $user, '
         </svg>
     </div>
 
-    <!-- Expressive Single-Canvas Trajectory Chart -->
-    <section class="dash-section" data-reveal>
-        <div class="dash-section-head">
-            <div>
-                <h2 class="dash-section-title" id="dash-trend-title">Weight trajectory</h2>
-                <p class="dash-section-meta" id="dash-trend-meta">
-                    <?php if ($spanWeightDeltaKg !== null): ?>
-                        <?= ($spanWeightDeltaKg > 0 ? '+' : '') . bp_e(number_format($spanWeightDeltaKg, 1)) ?> kg across <?= count($history) ?> assessments
-                    <?php else: ?>
-                        Based on <?= count($history) ?> saved assessment<?= count($history) === 1 ? '' : 's' ?>
-                    <?php endif; ?>
-                </p>
+    <!-- Row 3: Trajectory Chart (8 cols) + Meal Plan Spotlight (4 cols) -->
+    <section class="bento-grid bento-row-gap" data-reveal>
+        <div class="bento-span-8 dash-chart-stage bento-spotlight">
+            <div class="dash-section-head">
+                <div>
+                    <h2 class="dash-section-title" id="dash-trend-title">Weight trajectory</h2>
+                    <p class="dash-section-meta" id="dash-trend-meta">
+                        <?php if ($spanWeightDeltaKg !== null): ?>
+                            <?= ($spanWeightDeltaKg > 0 ? '+' : '') . bp_e(number_format($spanWeightDeltaKg, 1)) ?> kg across <?= count($history) ?> assessments
+                        <?php else: ?>
+                            Based on <?= count($history) ?> saved assessment<?= count($history) === 1 ? '' : 's' ?>
+                        <?php endif; ?>
+                    </p>
+                </div>
+                <div class="dash-chart-switcher" role="tablist" aria-label="Chart metric">
+                    <button type="button" class="dash-switch-btn active" data-chart-mode="weight" role="tab" aria-selected="true">Weight</button>
+                    <button type="button" class="dash-switch-btn" data-chart-mode="bmi" role="tab" aria-selected="false">BMI</button>
+                </div>
             </div>
-            <div class="dash-chart-switcher" role="tablist" aria-label="Chart metric">
-                <button type="button" class="dash-switch-btn active" data-chart-mode="weight" role="tab" aria-selected="true">Weight</button>
-                <button type="button" class="dash-switch-btn" data-chart-mode="bmi" role="tab" aria-selected="false">BMI</button>
-            </div>
-        </div>
-
-        <div class="dash-chart-stage">
             <div class="dash-chart-canvas">
                 <canvas id="dashTrendChart"></canvas>
             </div>
         </div>
+
+        <div class="bento-span-4 bento-tile bento-meal-spot bento-spotlight">
+            <div class="bento-kicker">Nutrition Plan</div>
+            <?php if ($latestPlan): ?>
+                <h3 class="bento-spot-title"><?= bp_e($latestPlan['title']) ?></h3>
+                <div class="bento-tag-row">
+                    <span class="badge badge-info"><?= bp_e(ucfirst(str_replace('_', ' ', $latestPlan['goal']))) ?></span>
+                    <span class="badge badge-neutral"><?= bp_e(ucfirst(str_replace('_', ' ', $latestPlan['diet_preference']))) ?></span>
+                    <span class="badge badge-neutral"><?= bp_e(ucfirst(str_replace('_', ' ', $latestPlan['cuisine_preference']))) ?></span>
+                </div>
+                <?php if (!empty($latestPlan['daily_calories_target'])): ?>
+                <div class="bento-kcal-pill">
+                    <strong>~<?= bp_e(number_format((int)$latestPlan['daily_calories_target'])) ?></strong>
+                    <span>kcal / day target ref.</span>
+                </div>
+                <?php endif; ?>
+                <p class="tiny muted mt-auto mb-2">Saved <?= bp_e(date('M j, Y', strtotime($latestPlan['created_at']))) ?></p>
+                <a href="meal-planner.php" class="btn btn-secondary btn-sm btn-block">Open Meal Planner &rarr;</a>
+            <?php else: ?>
+                <h3 class="bento-spot-title">Build your 7-day sample plan</h3>
+                <p class="small muted mb-2">Personalize meals around your goal, diet preference, cuisine, allergies, and budget.</p>
+                <div class="mt-auto">
+                    <a href="meal-planner.php" class="btn btn-primary btn-sm btn-block">Generate Meal Plan</a>
+                </div>
+            <?php endif; ?>
+        </div>
     </section>
 
-    <!-- Open Editorial Assessment Timeline -->
-    <section class="dash-section">
-        <div class="dash-section-head">
-            <div>
-                <h2 class="dash-section-title">Recent assessments</h2>
-                <p class="dash-section-meta">Latest entries from your private history</p>
+    <!-- Row 4: Connected History Timeline (7 cols) + 2x2 Action Bento (5 cols) -->
+    <section class="bento-grid bento-row-gap" data-reveal>
+        <div class="bento-span-7">
+            <div class="dash-section-head">
+                <div>
+                    <h2 class="dash-section-title">Recent assessments</h2>
+                    <p class="dash-section-meta">Latest snapshots from your private history</p>
+                </div>
+                <a href="progress.php" class="dash-text-link">Full history &rarr;</a>
             </div>
-            <a href="progress.php" class="dash-text-link">View full history &rarr;</a>
+
+            <div class="dash-timeline dash-timeline-connected">
+                <?php foreach (array_slice($history, 0, 5) as $r):
+                    $rbmi = (float)$r['bmi_score'];
+                    $rage = $r['age'] !== null ? (int)$r['age'] : null;
+                    $rcat = $r['bmi_category'] ?: bp_bmi_category($rbmi, $rage);
+                    $rcolor = bp_bmi_color_class($rbmi, $rage);
+                ?>
+                <div class="dash-timeline-row">
+                    <div class="dash-tl-date">
+                        <span class="dash-tl-dot tone-<?= bp_e($rcolor) ?>"></span>
+                        <span><?= bp_e(date('M j, Y', strtotime($r['recorded_date'] ?: $r['created_at']))) ?></span>
+                    </div>
+                    <div class="dash-tl-measure">
+                        <strong data-kg="<?= bp_e($r['weight_kg']) ?>"><?= bp_e(bp_format_weight((float)$r['weight_kg'], $units)) ?></strong>
+                        <span data-cm="<?= bp_e($r['height_cm']) ?>"><?= bp_e(bp_format_height((float)$r['height_cm'], $units)) ?></span>
+                    </div>
+                    <div class="dash-tl-bmi"><?= bp_e(number_format($rbmi, 1)) ?><small>BMI</small></div>
+                    <div class="dash-tl-cat">
+                        <span class="badge badge-<?= bp_e($rcolor) ?>"><?= bp_e($rcat) ?></span>
+                    </div>
+                </div>
+                <?php endforeach; ?>
+            </div>
         </div>
 
-        <div class="dash-timeline">
-            <?php foreach (array_slice($history, 0, 5) as $r):
-                $rbmi = (float)$r['bmi_score'];
-                $rage = $r['age'] !== null ? (int)$r['age'] : null;
-                $rcat = $r['bmi_category'] ?: bp_bmi_category($rbmi, $rage);
-                $rcolor = bp_bmi_color_class($rbmi, $rage);
-            ?>
-            <div class="dash-timeline-row">
-                <div class="dash-tl-date">
-                    <span class="dash-tl-dot tone-<?= bp_e($rcolor) ?>"></span>
-                    <span><?= bp_e(date('M j, Y', strtotime($r['recorded_date'] ?: $r['created_at']))) ?></span>
-                </div>
-                <div class="dash-tl-measure">
-                    <strong data-kg="<?= bp_e($r['weight_kg']) ?>"><?= bp_e(bp_format_weight((float)$r['weight_kg'], $units)) ?></strong>
-                    <span data-cm="<?= bp_e($r['height_cm']) ?>"><?= bp_e(bp_format_height((float)$r['height_cm'], $units)) ?></span>
-                </div>
-                <div class="dash-tl-bmi"><?= bp_e(number_format($rbmi, 1)) ?><small>BMI</small></div>
-                <div class="dash-tl-cat">
-                    <span class="badge badge-<?= bp_e($rcolor) ?>"><?= bp_e($rcat) ?></span>
-                </div>
-                <div class="dash-tl-energy">
-                    <?= !empty($r['tdee_kcal']) ? bp_e(number_format((float)$r['tdee_kcal'], 0)) . ' kcal/d' : '—' ?>
+        <div class="bento-span-5">
+            <div class="dash-section-head">
+                <div>
+                    <h2 class="dash-section-title">Quick actions</h2>
+                    <p class="dash-section-meta">Jump straight into your tools</p>
                 </div>
             </div>
-            <?php endforeach; ?>
+            <div class="bento-quick-grid">
+                <a href="calculators.php" class="bento-quick-card bento-spotlight" data-tilt>
+                    <span class="bq-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="2"/><line x1="8" y1="7" x2="16" y2="7"/><line x1="8" y1="12" x2="16" y2="12"/><line x1="8" y1="16" x2="12" y2="16"/></svg></span>
+                    <strong>Calculators</strong>
+                    <span>BMI, BMR, TDEE &amp; WHR</span>
+                </a>
+                <a href="progress.php" class="bento-quick-card bento-spotlight" data-tilt>
+                    <span class="bq-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 8-8"/><path d="M17 7h4v4"/></svg></span>
+                    <strong>Progress</strong>
+                    <span>Charts &amp; history</span>
+                </a>
+                <a href="meal-planner.php" class="bento-quick-card bento-spotlight" data-tilt>
+                    <span class="bq-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span>
+                    <strong>Meal Planner</strong>
+                    <span>7-day sample plan</span>
+                </a>
+                <a href="reports.php" class="bento-quick-card bento-spotlight" data-tilt>
+                    <span class="bq-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg></span>
+                    <strong>PDF Report</strong>
+                    <span>A4 summary export</span>
+                </a>
+            </div>
         </div>
     </section>
 
     <?php endif; ?>
-
-    <!-- Borderless Contextual Shortcuts Strip -->
-    <nav class="dash-shortcuts" aria-label="Workspace shortcuts">
-        <a href="calculators.php" class="dash-shortcut">
-            <div class="dash-shortcut-body">
-                <strong>Health Calculators</strong>
-                <span>BMI, BMR, TDEE &amp; WHR</span>
-            </div>
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12h14M13 5l7 7-7 7"/></svg>
-        </a>
-        <a href="progress.php" class="dash-shortcut">
-            <div class="dash-shortcut-body">
-                <strong>Progress Tracker</strong>
-                <span>Full history &amp; compare</span>
-            </div>
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12h14M13 5l7 7-7 7"/></svg>
-        </a>
-        <a href="meal-planner.php" class="dash-shortcut">
-            <div class="dash-shortcut-body">
-                <strong>AI Meal Planner</strong>
-                <span>7-day sample nutrition</span>
-            </div>
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12h14M13 5l7 7-7 7"/></svg>
-        </a>
-        <a href="reports.php" class="dash-shortcut">
-            <div class="dash-shortcut-body">
-                <strong>PDF Reports</strong>
-                <span>Metric &amp; imperial export</span>
-            </div>
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12h14M13 5l7 7-7 7"/></svg>
-        </a>
-    </nav>
 
 </div>
 

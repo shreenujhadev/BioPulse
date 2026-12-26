@@ -180,6 +180,7 @@ function bp_render_header(string $title, string $active = 'dashboard', array $op
         'profile'     => ['Settings', 'profile.php', 'M12 15a3 3 0 100-6 3 3 0 000 6z M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 01-2.83 2.83l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06a1.65 1.65 0 00.33-1.82 1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06a1.65 1.65 0 001.82.33H9a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06a1.65 1.65 0 00-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z'],
     ];
     $flash = bp_flash_get();
+    $GLOBALS['bp_active_nav'] = $active;
     ?>
 <!DOCTYPE html>
 <html lang="en" class="<?= $userTheme === 'light' ? '' : 'dark-mode' ?>" data-theme="<?= bp_e($userTheme) ?>" data-units="<?= bp_e($userUnits) ?>" data-auth="1">
@@ -210,6 +211,9 @@ function bp_render_header(string $title, string $active = 'dashboard', array $op
           localStorage.setItem('bp_theme', t);
           localStorage.setItem('theme', t);
           localStorage.setItem('bp_units', u);
+          if (localStorage.getItem('bp_rail_collapsed') === '1' && window.innerWidth > 1024) {
+            doc.classList.add('bp-rail-collapsed');
+          }
         } catch(e) {}
       })();
     </script>
@@ -220,8 +224,12 @@ function bp_render_header(string $title, string $active = 'dashboard', array $op
     <aside class="sidebar" id="bp-sidebar" aria-label="Primary Navigation">
         <div class="sidebar-head">
             <a href="dashboard.php" class="brand" aria-label="BioPulse dashboard">
-                <?= bp_logo_svg() ?>
+                <span class="brand-full"><?= bp_logo_svg() ?></span>
+                <img class="brand-mini" src="<?= bp_e(bp_asset_url('assets/img/biopulse-mark.png')) ?>" alt="BioPulse" width="28" height="28">
             </a>
+            <button type="button" class="icon-btn rail-toggle" id="rail-toggle" aria-label="Collapse sidebar" title="Collapse sidebar">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><line x1="9" y1="4" x2="9" y2="20"/></svg>
+            </button>
             <button type="button" class="icon-btn sidebar-close" id="sidebar-close" aria-label="Close menu">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
             </button>
@@ -229,11 +237,11 @@ function bp_render_header(string $title, string $active = 'dashboard', array $op
 
         <nav class="sidebar-nav">
             <?php foreach ($navItems as $key => [$label, $href, $path]): ?>
-            <a href="<?= bp_e($href) ?>" class="nav-item <?= $active === $key ? 'active' : '' ?>">
+            <a href="<?= bp_e($href) ?>" class="nav-item <?= $active === $key ? 'active' : '' ?>" title="<?= bp_e($label) ?>">
                 <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                     <path d="<?= $path ?>"/>
                 </svg>
-                <span><?= bp_e($label) ?></span>
+                <span class="nav-label"><?= bp_e($label) ?></span>
             </a>
             <?php endforeach; ?>
         </nav>
@@ -332,6 +340,29 @@ function bp_render_footer(): void {
         </main>
     </div>
 </div>
+<!-- Dedicated Mobile Bottom Navigation Dock -->
+<nav class="bp-bottom-nav" aria-label="Mobile Navigation">
+    <a href="dashboard.php" class="bp-bn-item <?= ($GLOBALS['bp_active_nav'] ?? '') === 'dashboard' ? 'active' : '' ?>">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0h6"/></svg>
+        <span>Home</span>
+    </a>
+    <a href="calculators.php" class="bp-bn-item <?= ($GLOBALS['bp_active_nav'] ?? '') === 'calculators' ? 'active' : '' ?>">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="2"/><line x1="8" y1="7" x2="16" y2="7"/><line x1="8" y1="12" x2="8.01" y2="12"/><line x1="12" y1="12" x2="12.01" y2="12"/><line x1="16" y1="12" x2="16.01" y2="12"/><line x1="8" y1="16" x2="16" y2="16"/></svg>
+        <span>Calc</span>
+    </a>
+    <a href="progress.php" class="bp-bn-item <?= ($GLOBALS['bp_active_nav'] ?? '') === 'progress' ? 'active' : '' ?>">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 8-8"/><path d="M17 7h4v4"/></svg>
+        <span>Progress</span>
+    </a>
+    <a href="meal-planner.php" class="bp-bn-item <?= ($GLOBALS['bp_active_nav'] ?? '') === 'meal' ? 'active' : '' ?>">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+        <span>Meals</span>
+    </a>
+    <button type="button" class="bp-bn-item" id="bp-bn-more" aria-label="Open full menu">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="17" x2="20" y2="17"/></svg>
+        <span>More</span>
+    </button>
+</nav>
 <div class="toast-container" id="toast-container" aria-live="polite"></div>
 <?php if (!empty($ac['enabled'])): ?>
 <div class="consent-banner hidden" id="bp-consent-banner" role="dialog" aria-label="Analytics consent">

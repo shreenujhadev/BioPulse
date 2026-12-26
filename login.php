@@ -193,8 +193,20 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 $csrf = bp_csrf_token();
 bp_render_public_start($mode === 'register' ? 'Create Account' : 'Sign In');
 ?>
-    <main class="auth-wrap">
-        <div class="auth-card">
+    <main class="auth-wrap auth-split-wrap">
+        <div class="auth-split">
+            <aside class="auth-brand-panel" aria-hidden="true">
+                <img class="auth-watermark" src="<?= bp_e(bp_asset_url('assets/img/biopulse-mark.png')) ?>" alt="">
+                <span class="hero-kicker">BioPulse Workspace</span>
+                <h2 class="auth-showcase-title">Calm, structured wellness built around your real metrics.</h2>
+                <p class="small muted">Track body composition estimates, explore progress curves, generate 7-day meal plans, and export clean PDF summaries from one private space.</p>
+                <div class="auth-trust-list">
+                    <div class="auth-trust-row"><span class="auth-dot"></span><span>User-isolated records &amp; prepared SQL queries</span></div>
+                    <div class="auth-trust-row"><span class="auth-dot"></span><span>Metric &amp; Imperial unit conversion built in</span></div>
+                    <div class="auth-trust-row"><span class="auth-dot"></span><span>Dark Midnight Ink &amp; Warm Stone themes</span></div>
+                </div>
+            </aside>
+            <div class="auth-card">
             <h1 id="auth-heading"><?= $mode === 'register' ? 'Create your account' : 'Welcome back' ?></h1>
             <p class="muted small mb-2">Private, secure access to your personal health assessments and meal plans.</p>
 
@@ -277,6 +289,7 @@ bp_render_public_start($mode === 'register' ? 'Create Account' : 'Sign In');
                 <a href="disclaimer.php">Health Disclaimer</a>
             </div>
             <p class="bp-credit-line">Created by Shreenu Jha</p>
+        </div>
         </div>
     </main>
 
