@@ -17,8 +17,8 @@ function bp_asset_url(string $relativePath, string $assetPrefix = ''): string {
 function bp_logo_svg(string $assetPrefix = ''): string {
     $darkSrc = bp_e(bp_asset_url('assets/img/biopulse-logo-dark.png', $assetPrefix));
     $lightSrc = bp_e(bp_asset_url('assets/img/biopulse-logo-light.png', $assetPrefix));
-    return '<img class="bp-brand-logo bp-logo-dark" src="' . $darkSrc . '" alt="BioPulse" width="136" height="34" decoding="async">'
-        . '<img class="bp-brand-logo bp-logo-light" src="' . $lightSrc . '" alt="BioPulse" width="136" height="34" decoding="async">';
+    return '<img class="bp-brand-logo bp-logo-dark" src="' . $darkSrc . '" alt="BioPulse" width="146" height="34" decoding="async">'
+        . '<img class="bp-brand-logo bp-logo-light" src="' . $lightSrc . '" alt="BioPulse" width="146" height="34" decoding="async">';
 }
 
 function bp_user_initials(string $displayName): string {

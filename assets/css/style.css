@@ -2889,3 +2889,147 @@ input[type="range"].bp-slider::-webkit-slider-thumb:active {
     .btn-primary::after { display: none !important; }
     .bp-scroll-progress { transition: none !important; }
 }
+
+/* ============================================================================
+   BioPulse Art-Directed Identity Layer (B-Pulse Watermarks, Depth & Editorial Polish)
+   ============================================================================ */
+.hero {
+    position: relative;
+}
+.hero-copy { position: relative; z-index: 1; }
+.hero-watermark {
+    position: absolute;
+    left: -90px;
+    top: 50%;
+    width: min(460px, 52vw);
+    height: auto;
+    transform: translateY(-50%);
+    opacity: 0.055;
+    pointer-events: none;
+    user-select: none;
+    z-index: 0;
+    filter: saturate(0.85);
+}
+html:not(.dark-mode) .hero-watermark { opacity: 0.06; filter: contrast(1.15) brightness(0.72); }
+
+.hero-accent-word {
+    background: linear-gradient(115deg, #eae7df 10%, #c99679 58%, #b98263 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+}
+html:not(.dark-mode) .hero-accent-word {
+    background: linear-gradient(115deg, #1c2326 8%, #53675f 55%, #8e5b40 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+}
+
+.hero-preview-back {
+    position: absolute;
+    inset: 10px -8px -10px 10px;
+    border-radius: calc(var(--radius-lg) + 2px);
+    background: linear-gradient(145deg, rgba(83, 103, 95, 0.2), rgba(185, 130, 99, 0.14));
+    border: 1px solid rgba(161, 173, 165, 0.16);
+    transform: rotate(1.6deg);
+    z-index: 0;
+    pointer-events: none;
+    transition: transform 0.45s var(--ease-fluid);
+}
+.hero-stage:hover .hero-preview-back {
+    transform: rotate(2.4deg) translate(2px, 2px);
+}
+
+/* Dashboard B-pulse watermark & copper-patina crown hairline */
+.dash-overview::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 28px;
+    right: 28px;
+    height: 2px;
+    border-radius: 0 0 4px 4px;
+    background: linear-gradient(90deg, transparent 0%, #53675f 25%, #b98263 50%, #53675f 75%, transparent 100%);
+    opacity: 0.72;
+    pointer-events: none;
+}
+.dash-mark-watermark {
+    position: absolute;
+    right: -34px;
+    bottom: -42px;
+    width: 240px;
+    height: 240px;
+    opacity: 0.055;
+    pointer-events: none;
+    user-select: none;
+    z-index: 0;
+}
+html:not(.dark-mode) .dash-mark-watermark { opacity: 0.06; filter: brightness(0.7); }
+.dash-focal, .dash-metrics-list { position: relative; z-index: 1; }
+
+/* Distinct tonal backing for dashboard timeline section */
+.dash-timeline {
+    padding: 8px 18px;
+    border-radius: 20px;
+    background: color-mix(in srgb, var(--surface) 62%, transparent);
+    border: 1px solid var(--hairline);
+}
+.dash-timeline-row { margin: 0 -6px; padding: 15px 10px; }
+
+/* Showcase accent crown on key interactive panels (e.g. Calculator Results) */
+.panel-accent {
+    position: relative;
+    overflow: hidden;
+    background: linear-gradient(160deg, var(--surface) 0%, color-mix(in srgb, var(--surface) 90%, var(--patina-soft) 10%) 100%);
+}
+.panel-accent::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 20px;
+    right: 20px;
+    height: 2px;
+    background: linear-gradient(90deg, transparent 0%, #53675f 22%, #b98263 52%, #53675f 82%, transparent 100%);
+    opacity: 0.75;
+    pointer-events: none;
+}
+
+/* Auth Card Crown Accent & Ambient Presence */
+.auth-card {
+    position: relative;
+    overflow: hidden;
+    background: linear-gradient(165deg, var(--surface) 0%, color-mix(in srgb, var(--surface) 90%, var(--patina-soft) 10%) 100%);
+}
+.auth-card::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 24px;
+    right: 24px;
+    height: 2px;
+    background: linear-gradient(90deg, transparent 0%, #53675f 25%, #b98263 50%, #53675f 75%, transparent 100%);
+    opacity: 0.8;
+    pointer-events: none;
+}
+
+/* Chart stage subtle ambient corner tint */
+.dash-chart-stage {
+    position: relative;
+    overflow: hidden;
+    background: linear-gradient(170deg, var(--surface) 0%, color-mix(in srgb, var(--surface) 92%, var(--patina-soft) 8%) 100%);
+}
+
+/* Trust strip layered look */
+.trust-strip {
+    background: linear-gradient(160deg, color-mix(in srgb, var(--surface) 92%, transparent) 0%, color-mix(in srgb, var(--surface-2) 60%, transparent) 100%);
+    border: 1px solid var(--hairline);
+    box-shadow: inset 0 1px 0 var(--rim-light), var(--shadow-xs);
+}
+
+/* Responsive guards for new decorative layers */
+@media (max-width: 768px) {
+    .hero-watermark { left: -40px; width: 280px; opacity: 0.04; }
+    .hero-preview-back { inset: 6px -4px -6px 6px; transform: rotate(1deg); }
+    .dash-mark-watermark { width: 170px; height: 170px; right: -28px; bottom: -32px; }
+    .dash-timeline { padding: 6px 12px; }
+}

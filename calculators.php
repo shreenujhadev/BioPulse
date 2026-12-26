@@ -120,7 +120,7 @@ bp_render_header('Health Calculators', 'calculators', ['user' => $user, 'units' 
     </form>
 
     <div class="stack">
-        <div class="panel" id="calc-results">
+        <div class="panel panel-accent" id="calc-results">
             <div class="panel-header">
                 <h2 class="panel-title">Calculated Results</h2>
                 <span class="badge badge-neutral" id="res-cat">Ready</span>

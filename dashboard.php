@@ -97,6 +97,7 @@ bp_render_header('Dashboard', 'dashboard', ['charts' => true, 'user' => $user, '
 
     <!-- Signature Asymmetric Overview (Fluid Ring + Open Hairline Metrics) -->
     <section class="dash-overview" aria-label="Latest health overview">
+        <img class="dash-mark-watermark" src="<?= bp_e(bp_asset_url('assets/img/biopulse-mark.png')) ?>" alt="" aria-hidden="true">
         <div class="dash-focal">
             <div class="dash-ring-row">
                 <div class="bmi-ring-wrap">

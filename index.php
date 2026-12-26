@@ -10,9 +10,10 @@ bp_render_public_start('Health & Wellness Platform', $navActions);
 ?>
     <main>
         <section class="hero">
-            <div>
+            <img class="hero-watermark" src="<?= bp_e(bp_asset_url('assets/img/biopulse-mark.png')) ?>" alt="" aria-hidden="true">
+            <div class="hero-copy">
                 <span class="hero-kicker">Personal Health &amp; Wellness</span>
-                <h1>Understand your body metrics with clarity.</h1>
+                <h1>Understand your body metrics <span class="hero-accent-word">with clarity.</span></h1>
                 <p class="lead">BioPulse brings validated health calculators, private progress tracking, structured AI meal planning, and downloadable PDF reports into one calm workspace.</p>
                 <div class="hero-actions">
                     <a href="<?= $loggedIn ? 'dashboard.php' : 'login.php?mode=register' ?>" class="btn btn-primary btn-lg">
@@ -27,6 +28,7 @@ bp_render_public_start('Health & Wellness Platform', $navActions);
 
             <div class="hero-stage" data-parallax="0.06">
                 <div class="hero-halo" aria-hidden="true"></div>
+                <div class="hero-preview-back" aria-hidden="true"></div>
                 <div class="hero-preview" aria-label="BioPulse feature overview">
                     <div class="panel-header mb-1">
                         <strong>Inside BioPulse</strong>
