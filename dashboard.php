@@ -335,7 +335,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     const bmiNumEl = document.getElementById('bmi-ring-value');
     if (bmiNumEl && window.BioPulse.animateNumber) {
-        window.BioPulse.animateNumber(bmiNumEl, Number(bmiNumEl.getAttribute('data-target')), 1, 700);
+        window.BioPulse.animateNumber(bmiNumEl, Number(bmiNumEl.getAttribute('data-target')), 1, 360);
     }
 
     let mode = 'weight';
@@ -394,7 +394,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const unitLabel = isWeight ? (u === 'imperial' ? 'lbs' : 'kg') : 'kg/m²';
 
         const opts = window.BioPulse.chartOptions(unitLabel);
-        opts.animation = { duration: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 650, easing: 'easeOutQuart' };
+        opts.animation = { duration: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 300, easing: 'easeOutCubic' };
         opts.elements = {
             point: {
                 radius: values.length <= 12 ? 3.5 : 2,

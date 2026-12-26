@@ -154,15 +154,15 @@ window.BioPulse = (function () {
     }
     updateUnitElements(getUnits());
 
-    // --- Smooth Numeric Count-Up (Apple-style ease-out, respects reduced motion) ---
-    function animateNumber(el, target, decimals = 1, duration = 650) {
+    // --- Restrained Numeric Count-Up (values settle promptly, respects reduced motion) ---
+    function animateNumber(el, target, decimals = 1, duration = 360) {
         if (!el || Number.isNaN(Number(target))) return;
         const end = Number(target);
         if (prefersReducedMotion || duration <= 0) {
             el.textContent = end.toFixed(decimals);
             return;
         }
-        const startVal = Math.max(0, end * 0.65);
+        const startVal = end * 0.82;
         const startTime = performance.now();
         function frame(now) {
             const t = Math.min(1, (now - startTime) / duration);
@@ -171,26 +171,6 @@ window.BioPulse = (function () {
             if (t < 1) requestAnimationFrame(frame);
         }
         requestAnimationFrame(frame);
-    }
-
-    // --- Subtle Scroll Reveal (IntersectionObserver, zero parallax) ---
-    if (!prefersReducedMotion && 'IntersectionObserver' in window) {
-        const revealEls = document.querySelectorAll('.dash-section, .feature-card, .trust-strip');
-        revealEls.forEach(el => {
-            const rect = el.getBoundingClientRect();
-            if (rect.top > window.innerHeight * 0.96) {
-                el.classList.add('bp-reveal');
-            }
-        });
-        const io = new IntersectionObserver((entries) => {
-            entries.forEach(entry => {
-                if (entry.isIntersecting) {
-                    entry.target.classList.add('is-visible');
-                    io.unobserve(entry.target);
-                }
-            });
-        }, { threshold: 0.08, rootMargin: '0px 0px -24px 0px' });
-        document.querySelectorAll('.bp-reveal').forEach(el => io.observe(el));
     }
 
     // --- Toast Notifications ---
@@ -335,6 +315,7 @@ window.BioPulse = (function () {
         return {
             responsive: true,
             maintainAspectRatio: false,
+            animation: { duration: prefersReducedMotion ? 0 : 300, easing: 'easeOutCubic' },
             interaction: { mode: 'index', intersect: false },
             plugins: {
                 legend: { display: false },
