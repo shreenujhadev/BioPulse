@@ -112,9 +112,9 @@ bp_render_header('Dashboard', 'dashboard', ['charts' => true, 'user' => $user, '
     <?php else: ?>
 
     <!-- Row 2: 12-Col Asymmetric Bento Overview -->
-    <section class="bento-grid" aria-label="Latest health overview">
+    <section class="bento-grid bento-hero-row" aria-label="Latest health overview">
         <!-- Hero Vitality Tile (7 cols) -->
-        <div class="bento-span-7 dash-overview bento-spotlight" data-tilt>
+        <div class="bento-span-7 dash-overview bento-spotlight">
             <img class="dash-mark-watermark" src="<?= bp_e(bp_asset_url('assets/img/biopulse-mark.png')) ?>" alt="" aria-hidden="true">
             <div class="dash-focal">
                 <div class="dash-ring-row">
