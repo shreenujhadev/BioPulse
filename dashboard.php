@@ -71,7 +71,7 @@ $bmrSharePct = (!empty($latest['bmr_kcal']) && !empty($latest['tdee_kcal']) && (
     ? max(30, min(92, (int)round(((float)$latest['bmr_kcal'] / (float)$latest['tdee_kcal']) * 100)))
     : null;
 
-bp_render_header('Dashboard', 'dashboard', ['charts' => true, 'user' => $user, 'units' => $units]);
+bp_render_header('Dashboard', 'dashboard', ['charts' => true, 'gsap' => true, 'user' => $user, 'units' => $units]);
 ?>
 <div class="fluid-dash">
 
@@ -265,7 +265,7 @@ bp_render_header('Dashboard', 'dashboard', ['charts' => true, 'user' => $user, '
     </div>
 
     <!-- Row 3: Trajectory Chart (8 cols) + Meal Plan Spotlight (4 cols) -->
-    <section class="bento-grid bento-row-gap" data-reveal>
+    <section class="bento-grid bento-row-gap" data-cine-scene="analytics">
         <div class="bento-span-8 dash-chart-stage bento-spotlight">
             <div class="dash-section-head">
                 <div>
@@ -316,7 +316,7 @@ bp_render_header('Dashboard', 'dashboard', ['charts' => true, 'user' => $user, '
     </section>
 
     <!-- Row 4: Connected History Timeline (7 cols) + 2x2 Action Bento (5 cols) -->
-    <section class="bento-grid bento-row-gap" data-reveal>
+    <section class="bento-grid bento-row-gap" data-cine-scene="history">
         <div class="bento-span-7">
             <div class="dash-section-head">
                 <div>
@@ -521,6 +521,12 @@ document.addEventListener('DOMContentLoaded', () => {
     renderChart();
     window.addEventListener('biopulse:units', renderChart);
     window.addEventListener('biopulse:theme', renderChart);
+    window.addEventListener('biopulse:chart-reveal', () => {
+        if (chart && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+            chart.reset();
+            chart.update();
+        }
+    });
 });
 </script>
 <?php endif; ?>

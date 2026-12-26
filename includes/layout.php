@@ -169,6 +169,8 @@ function bp_render_header(string $title, string $active = 'dashboard', array $op
     $displayName = $user['full_name'] ?: ($user['username'] ?? 'User');
     $emailText = !empty($user['email']) ? (string)$user['email'] : '';
     $loadChartJs = !empty($options['charts']);
+    $loadGsap = !empty($options['gsap']);
+    $GLOBALS['bp_load_gsap'] = $loadGsap;
     $themeColor = $userTheme === 'light' ? '#EAE7DF' : '#1C2326';
 
     $navItems = [
@@ -201,6 +203,11 @@ function bp_render_header(string $title, string $active = 'dashboard', array $op
     <link rel="stylesheet" href="<?= bp_e(bp_asset_url('assets/css/style.css')) ?>">
     <?php if ($loadChartJs): ?>
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js" defer></script>
+    <?php endif; ?>
+    <?php if ($loadGsap): ?>
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js" defer></script>
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/ScrollTrigger.min.js" defer></script>
+    <script src="<?= bp_e(bp_asset_url('assets/js/motion.js')) ?>" defer></script>
     <?php endif; ?>
     <script>
       (function(){

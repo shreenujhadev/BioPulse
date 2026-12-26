@@ -3748,3 +3748,23 @@ html:not(.dark-mode) .auth-watermark { opacity: 0.07; filter: brightness(0.7); }
         transform: none !important;
     }
 }
+
+/* ============================================================================
+   BioPulse Cinematic Storytelling Helpers (GSAP + ScrollTrigger)
+   ============================================================================ */
+.fluid-dash { overflow-x: clip; }
+html.bp-gsap-ready .page-content { animation: none; }
+.bento-hero-row { transform-origin: center top; will-change: transform, opacity; }
+.bento-metric-cluster { perspective: 1100px; }
+.dash-welcome h1 { will-change: clip-path, transform; }
+.dash-pulse-divider .pulse-draw-path {
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+html.bp-gsap-ready .dash-pulse-divider .pulse-draw-path {
+    animation: none;
+}
+@media (max-width: 768px) {
+    .bento-hero-row { will-change: auto; }
+    .dash-welcome h1 { will-change: auto; }
+}
